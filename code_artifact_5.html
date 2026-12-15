@@ -1,0 +1,2063 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>裏切りの次世代タブレット＆スマホ開発会議（投影用スライド）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@700;800;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      overflow-x: hidden;
+    }
+    .font-en { font-family: "Inter", system-ui, sans-serif; }
+
+    /* スライド入場アニメーション */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .slide-enter { animation: fadeSlideUp 0.36s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* 緊急速報ロング演出用アニメーション */
+    @keyframes scanNoise {
+      0%, 100% { transform: translateY(0); opacity: 0.25; }
+      50% { transform: translateY(6px); opacity: 0.65; }
+    }
+    @keyframes alertPulseBg {
+      0%, 100% { background-color: rgba(127, 29, 29, 0.96); }
+      50% { background-color: rgba(15, 23, 42, 0.98); }
+    }
+    @keyframes glitchShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-4px, 2px); }
+      40% { transform: translate(4px, -2px); }
+      60% { transform: translate(-3px, -1px); }
+      80% { transform: translate(3px, 2px); }
+    }
+    .alert-bg-pulse { animation: alertPulseBg 0.55s ease-in-out infinite; }
+    .glitch-shake { animation: glitchShake 0.28s linear infinite; }
+    .noise-lines {
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.08) 0px,
+        rgba(255, 255, 255, 0.08) 2px,
+        transparent 2px,
+        transparent 6px
+      );
+      animation: scanNoise 0.22s linear infinite;
+    }
+
+    /* 封筒ホバー演出 */
+    .envelope-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .envelope-card:hover {
+      transform: translateY(-4px);
+    }
+  </style>
+</head>
+<body id="app-body" class="bg-slate-950 text-white min-h-screen flex flex-col transition-colors duration-500">
+
+  <!-- ======================================================================
+       上部スリム進行ヘッダー
+       ====================================================================== -->
+  <header id="top-bar" class="sticky top-0 z-30 border-b px-4 py-2.5 transition-colors duration-500 bg-white/95 border-slate-200 text-slate-900 backdrop-blur">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <span id="act-badge" class="px-2.5 py-1 rounded-lg text-xs font-black font-en bg-sky-600 text-white">ACT 1</span>
+        <span id="slide-indicator" class="text-xs sm:text-sm font-black font-en">SLIDE 1 / 11</span>
+        <span id="header-sync-pill" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-slate-100 text-slate-600 border border-slate-300">
+          <span class="w-2 h-2 rounded-full bg-sky-500"></span>ローカル連携（2026）
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-sync-config" type="button" onclick="openSyncConfigModal()"
+          class="px-3 py-1.5 rounded-xl text-xs font-black border transition bg-sky-100 hover:bg-sky-200 border-sky-400 text-sky-900">
+          ⚙️ 接続設定
+        </button>
+        <button id="btn-sfx" type="button" onclick="toggleSfx()"
+          class="px-3 py-1.5 rounded-xl text-xs font-black border transition bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800">
+          🔊 音: ON
+        </button>
+        <button id="btn-guide" type="button" onclick="toggleTeacherGuide()"
+          class="px-3 py-1.5 rounded-xl text-xs font-black border transition bg-amber-100 hover:bg-amber-200 border-amber-400 text-amber-900">
+          📖 発問カンペ
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================
+       メインスライド描画ステージ
+       ====================================================================== -->
+  <main id="slide-stage" class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 flex flex-col justify-center"></main>
+
+  <!-- ======================================================================
+       下部ナビゲーションバー（全11スライド移動）
+       ====================================================================== -->
+  <footer id="bottom-bar" class="sticky bottom-0 z-30 border-t px-4 py-2.5 transition-colors duration-500 bg-white/95 border-slate-200 text-slate-900 backdrop-blur">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+      <button id="btn-prev" type="button" onclick="prevSlide()"
+        class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black border transition disabled:opacity-35 disabled:cursor-not-allowed bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-900">
+        ← 前へ
+      </button>
+
+      <!-- スライドドットナビ -->
+      <div id="slide-dots" class="flex flex-wrap items-center justify-center gap-1.5"></div>
+
+      <button id="btn-next" type="button" onclick="nextSlide()"
+        class="px-5 py-2 rounded-xl text-xs sm:text-sm font-black transition disabled:opacity-35 disabled:cursor-not-allowed bg-sky-600 hover:bg-sky-500 text-white shadow">
+        次へ →
+      </button>
+    </div>
+  </footer>
+
+  <!-- ======================================================================
+       緊急速報ロング演出オーバーレイ（約4.6秒・3段階）
+       ====================================================================== -->
+  <div id="dark-leak-overlay" class="hidden fixed inset-0 z-[80] bg-black text-white flex flex-col items-center justify-center p-6 text-center select-none overflow-hidden">
+    <div id="leak-noise-layer" class="noise-lines absolute inset-0 pointer-events-none"></div>
+
+    <!-- 第1段階：通信割り込み -->
+    <div id="leak-stage-1" class="relative z-10 max-w-3xl space-y-4">
+      <div class="font-en text-sm sm:text-base font-black tracking-[0.35em] text-rose-400 glitch-shake">
+        SIGNAL INTERRUPTED // SYSTEM OVERRIDE
+      </div>
+      <div class="text-4xl sm:text-6xl font-black text-white glitch-shake">
+        📡 緊急割り込み受信中…
+      </div>
+      <p class="text-sm sm:text-lg font-bold text-slate-300">
+        発売直前の製品ラインナップに関して、重大な緊急速報が入りました。
+      </p>
+    </div>
+
+    <!-- 第2段階：赤黒点滅の緊急速報 -->
+    <div id="leak-stage-2" class="hidden relative z-10 max-w-4xl space-y-5">
+      <div class="inline-block px-5 py-1.5 rounded-full bg-rose-600 border-2 border-white text-white font-en text-sm sm:text-base font-black tracking-[0.22em]">
+        🚨 BREAKING NEWS • 緊急速報 🚨
+      </div>
+      <h2 class="text-3xl sm:text-6xl font-black leading-tight text-white drop-shadow-lg">
+        明日発売の新モデル、<br>SNS・国際ニュースで大炎上！！
+      </h2>
+      <p class="text-base sm:text-2xl font-bold text-rose-200 leading-relaxed">
+        「その安くて長持ちするバッテリー、どこから来た鉱物か知っているのか？」
+      </p>
+    </div>
+
+    <!-- 第3段階：静寂の暗転メッセージ -->
+    <div id="leak-stage-3" class="hidden relative z-10 max-w-3xl space-y-4">
+      <div class="font-en text-xs sm:text-sm font-black tracking-[0.28em] text-amber-400">
+        CONFIDENTIAL REPORT UNLOCKED
+      </div>
+      <h2 class="text-2xl sm:text-5xl font-black leading-snug text-white">
+        君たちが選んだ「理想の1台」の<br>
+        <span class="text-rose-400">裏側</span>を見てみよう。
+      </h2>
+    </div>
+
+    <button type="button" onclick="finishDarkLeakNow()"
+      class="absolute bottom-6 right-6 z-20 px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/40 text-xs sm:text-sm font-black text-white transition">
+      ▶ すぐ次へ進む
+    </button>
+  </div>
+
+  <!-- ======================================================================
+       実物・現地写真 拡大モーダル（端末内写真差し替えにも対応）
+       ====================================================================== -->
+  <div id="photo-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closePhotoModal()">
+    <div class="bg-slate-900 border-2 border-sky-400 rounded-3xl max-w-4xl w-full max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+        <div>
+          <div id="pm-badge" class="text-xs font-black font-en text-sky-400">PHOTO EVIDENCE</div>
+          <h3 id="pm-title" class="text-lg sm:text-2xl font-black text-white mt-0.5"></h3>
+        </div>
+        <button type="button" onclick="closePhotoModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-black text-white">✕ とじる</button>
+      </div>
+
+      <div id="pm-media-wrap" class="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden flex items-center justify-center min-h-[260px] p-3"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-950/80 rounded-2xl p-3.5 border border-slate-800">
+        <div class="space-y-1 flex-1 min-w-[220px]">
+          <p id="pm-caption" class="text-sm font-bold text-slate-200 leading-relaxed"></p>
+          <p id="pm-credit" class="text-xs font-bold text-slate-400"></p>
+        </div>
+        <label class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-black text-sky-300 cursor-pointer shrink-0">
+          📷 手元の写真に差し替える
+          <input id="pm-file-input" type="file" accept="image/*" class="hidden" onchange="handleCustomPhotoUpload(event)">
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       SLIDE 7：提出された班の意見 大画面拡大発表モーダル（質問対策なし）
+       ====================================================================== -->
+  <div id="opinion-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/92 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6" onclick="if(event.target===this) closeOpinionModal()">
+    <div class="bg-slate-900 border-4 border-emerald-400 rounded-3xl max-w-5xl w-full max-h-[92vh] overflow-y-auto p-6 sm:p-8 shadow-2xl space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <span id="om-badge" class="px-4 py-1.5 rounded-2xl text-base sm:text-xl font-black"></span>
+          <div>
+            <div id="om-group-name" class="text-sm sm:text-base font-black text-slate-300"></div>
+            <h3 id="om-short" class="text-lg sm:text-2xl font-black text-white"></h3>
+          </div>
+        </div>
+        <button type="button" onclick="closeOpinionModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sm font-black text-white">✕ とじる</button>
+      </div>
+
+      <div class="bg-slate-950 border-2 border-emerald-500/70 rounded-3xl p-5 sm:p-7 space-y-4">
+        <div class="text-sm font-black text-emerald-400">🌟 この班がこの案を選ぶ理由</div>
+        <div id="om-reasons" class="space-y-4 text-xl sm:text-3xl font-black text-white leading-relaxed"></div>
+      </div>
+
+      <div id="om-meta" class="text-right text-xs font-bold text-slate-400"></div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       SLIDE 8：1か月後の本音レター 開封モーダル
+       ====================================================================== -->
+  <div id="letter-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/92 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeLetterModal()">
+    <div id="lm-box" class="bg-slate-900 border-4 border-rose-500 rounded-3xl max-w-3xl w-full max-h-[92vh] overflow-y-auto p-6 sm:p-8 shadow-2xl space-y-5">
+      <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-4">
+        <div>
+          <span id="lm-tag" class="inline-block px-3 py-1 rounded-full text-xs font-black mb-2"></span>
+          <h3 id="lm-headline" class="text-xl sm:text-3xl font-black text-white leading-snug"></h3>
+          <div id="lm-sender" class="text-xs sm:text-sm font-bold text-amber-300 mt-1"></div>
+        </div>
+        <button type="button" onclick="closeLetterModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-black text-white">✕ とじる</button>
+      </div>
+
+      <div id="lm-body" class="bg-slate-950/90 border border-slate-700 rounded-2xl p-5 text-base sm:text-xl font-bold text-slate-100 leading-relaxed space-y-3"></div>
+
+      <div id="lm-reality-box" class="bg-rose-950/50 border-2 border-rose-500/80 rounded-2xl p-4">
+        <div class="text-xs font-black text-rose-300 mb-1">⚡ この決断がぶつかった「現実の壁」</div>
+        <p id="lm-reality" class="text-sm sm:text-base font-black text-white leading-relaxed"></p>
+      </div>
+
+      <div class="text-right">
+        <button type="button" onclick="closeLetterModal()" class="px-6 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-black">
+          確認して封筒一覧へもどる ✓
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       教員用 発問カンペ・ドロワー
+       ====================================================================== -->
+  <aside id="guide-drawer" class="hidden fixed top-14 right-4 z-[65] w-80 sm:w-96 max-w-[92vw] bg-slate-900 border-2 border-amber-400 rounded-2xl p-4 shadow-2xl text-white">
+    <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-3">
+      <span class="text-xs font-black text-amber-400">📖 先生用 発問カンペ（現在スライド連動）</span>
+      <button type="button" onclick="toggleTeacherGuide()" class="text-xs font-black text-slate-400 hover:text-white">✕</button>
+    </div>
+    <div id="guide-content" class="space-y-2.5 text-xs sm:text-sm leading-relaxed"></div>
+  </aside>
+
+  <!-- ======================================================================
+       本番用 クラウド接続設定モーダル（Firebase設定）
+       ====================================================================== -->
+  <div id="sync-config-modal" class="hidden fixed inset-0 z-[75] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeSyncConfigModal()">
+    <div class="bg-slate-900 border-2 border-sky-400 rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl text-white space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+        <div>
+          <div class="text-xs font-black font-en text-sky-400">CLOUD SYNC SETUP • 本番教室モード</div>
+          <h3 class="text-lg sm:text-xl font-black mt-0.5">⚙️ 複数端末リアルタイム接続設定（Firebase）</h3>
+        </div>
+        <button type="button" onclick="closeSyncConfigModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-black text-white">✕ とじる</button>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 text-xs text-slate-300 space-y-1.5 leading-relaxed">
+        <div class="font-black text-emerald-400">📌 教室の30台以上の端末とつなぐ手順（無料枠でOK）</div>
+        <p>1. Firebaseコンソールで新規プロジェクトを作成し、<strong>「Firestore Database」</strong>と<strong>「Authentication（匿名ログイン）」</strong>を有効化します。</p>
+        <p>2. ウェブアプリを追加して表示される <code class="text-sky-300">firebaseConfig</code>（<code class="text-sky-300">{ "apiKey": "...", ... }</code>）を下に貼り付けて保存するか、HTML内の <code class="text-amber-300">MANUAL_FIREBASE_CONFIG</code> に直接書き込んで生徒へ配布してください。</p>
+      </div>
+
+      <div class="space-y-2">
+        <label for="sync-config-input" class="block text-xs font-black text-sky-300">Firebase設定（JSON形式・JSオブジェクト形式どちらでも貼付OK）</label>
+        <textarea id="sync-config-input" rows="7"
+          placeholder='{&#10;  "apiKey": "AIza...",&#10;  "authDomain": "xxx.firebaseapp.com",&#10;  "projectId": "xxx",&#10;  "appId": "1:..."&#10;}'
+          class="w-full bg-slate-950 border-2 border-slate-700 focus:border-sky-400 rounded-xl p-3 text-xs font-mono text-sky-100 outline-none"></textarea>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <button type="button" onclick="clearSavedSyncConfig()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-900 border border-slate-700 text-xs font-black text-rose-200">
+          🗑️ 保存設定を消去
+        </button>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeSyncConfigModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-black text-white">キャンセル</button>
+          <button type="button" onclick="saveSyncConfigFromModal()" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-black shadow">
+            💾 保存してオンライン接続
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知（alert()不使用） -->
+  <div id="toast" class="hidden fixed bottom-16 right-5 z-[90] bg-slate-900 border-2 border-emerald-400 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black shadow-2xl"></div>
+
+  <script>
+    /* ==========================================================================
+       0. 【本番教室用】手動設定エリア（生徒用HTMLにも同じ値を貼れば設定ゼロで同期！）
+       ========================================================================== */
+    const MANUAL_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyA6hRkdrGXlfFmm-ERM2J_a1-unzmVsvqE",
+  authDomain: "africa-lesson-2026.firebaseapp.com",
+  projectId: "africa-lesson-2026",
+  storageBucket: "africa-lesson-2026.firebasestorage.app",
+  messagingSenderId: "754279391854",
+  appId: "1:754279391854:web:98b35842ad010da71ebc7f"
+};
+    // 例：本番でコードを直接書き換えて配布する場合は上の null を以下に差し替え
+    // const MANUAL_FIREBASE_CONFIG = {
+    //   apiKey: "AIza...",
+    //   authDomain: "your-project.firebaseapp.com",
+    //   projectId: "your-project",
+    //   storageBucket: "your-project.appspot.com",
+    //   messagingSenderId: "123456789",
+    //   appId: "1:123456789:web:abcdef"
+    // };
+    const SYNC_STORAGE_KEY = 'africa_meeting_firebase_config_v1';
+
+    /* ==========================================================================
+       1. マスターデータ（一次出典・4選択肢・本音レター・写真・発問カンペ）
+       ========================================================================== */
+    const TOTAL_SLIDES = 11;
+
+    // 生徒用アプリと完全一致する4選択肢（CUD図形＋色）
+    const OPTIONS = {
+      A: {
+        key: 'A', code: '案A', symbol: '▲', name: '完全撤退',
+        title: '▲ 案A：完全撤退',
+        short: 'コンゴ産コバルトの使用を今すぐ完全中止！',
+        desc: '問題が指摘されているコンゴ民主共和国からの仕入れを即座にすべて取りやめる。',
+        pillClass: 'bg-red-600 text-white',
+        borderClass: 'border-rose-500/80',
+        bgSoft: 'bg-rose-950/35'
+      },
+      B: {
+        key: 'B', code: '案B', symbol: '■', name: '即時禁止',
+        title: '■ 案B：即時禁止',
+        short: '子ども労働と手掘り鉱山を法律で今すぐ禁止！',
+        desc: '現地政府に強く働きかけ、子どもの採掘と危険な手掘り鉱山を法律で即座に禁止させる。',
+        pillClass: 'bg-amber-400 text-slate-950',
+        borderClass: 'border-amber-400/80',
+        bgSoft: 'bg-amber-950/35'
+      },
+      C: {
+        key: 'C', code: '案C', symbol: '●', name: '値上げ還元',
+        title: '● 案C：値上げ還元',
+        short: '端末を＋1万5,000円値上げし、安全な採掘・適正賃金に全額還元！',
+        desc: '前回学んだフェアトレードのように価格を上げ、現地の安全確保・適正賃金・学校建設に充てる。',
+        pillClass: 'bg-teal-400 text-slate-950',
+        borderClass: 'border-teal-400/80',
+        bgSoft: 'bg-teal-950/35'
+      },
+      D: {
+        key: 'D', code: '案D', symbol: '★', name: '安いまま募金',
+        title: '★ 案D：安いまま募金',
+        short: '安い値段は変えず、会社の利益から毎年食料とお金を寄付！',
+        desc: '買いやすい価格は維持しつつ、毎年コンゴへ食料とお金の援助を送り続ける。',
+        pillClass: 'bg-sky-400 text-slate-950',
+        borderClass: 'border-sky-400/80',
+        bgSoft: 'bg-sky-950/35'
+      }
+    };
+
+    // 4通の「1か月後の本音レター」（案A・C・Dの現実性を厳密反映）
+    const LETTERS = {
+      A: {
+        key: 'A',
+        orderHint: '推奨①',
+        envelopeSub: 'コンゴの鉱山近くに住む記者からの手紙',
+        headline: '「日本企業が撤退しても、採掘現場は何も変わらなかった」',
+        sender: '差出人：コンゴ民主共和国・南部カタンガ地域の現地ジャーナリスト',
+        paragraphs: [
+          '日本の会社が「コンゴ産コバルトはもう買わない」と発表して1か月が経ちました。確かに、日本の会社のロゴが入った製品はきれいになったかもしれません。',
+          'しかし、世界中でコバルトを欲しがっているのは日本だけではありません。あなたがたが撤退した直後、安全基準にこだわらない別の国の業者が今までよりさらに安い値段で買い取りを始めました。',
+          '結果として、手掘り鉱山の危険な労働は1ミリも減っていません。むしろ「安全を守ろう」と現場をチェックしていた目がいなくなり、労働環境は前より悪化してしまいました。'
+        ],
+        reality: '買う国は日本だけではない。自分たちだけ手を引いても現場は変わらず、むしろ監視の目が消えて状況が悪化するリスクがある。'
+      },
+      B: {
+        key: 'B',
+        orderHint: '推奨②',
+        envelopeSub: '手掘り鉱山で働く14歳の少年と父親からの手紙',
+        headline: '「法律で禁止された。でも、今夜食べるごはんはどうすればいいの？」',
+        sender: '差出人：コンゴの鉱山町で暮らす14歳の少年と父親',
+        paragraphs: [
+          '「子どもが鉱山で働くのは危険だから、今日から法律で全面禁止！」というニュースが流れました。僕だって本当は、危ない穴に入らずに学校へ通ってサッカーがしたいです。',
+          'でも、この町には鉱山以外に仕事がありません。急に仕事を禁止されて、お父さんの収入も途絶えてしまいました。今夜のごはんを買うお金もありません。',
+          '生きるために、僕たちは警察に見つからないよう、明かりもないもっと奥の危険な違法鉱山へ夜中にこっそり入るしかなくなりました。禁止するだけでは、僕たちは救われないのです。'
+        ],
+        reality: '代わりの仕事や収入の仕組みがないまま禁止すると、生活のためにさらに危険な「見えない違法採掘」へ追い込まれてしまう。'
+      },
+      D: {
+        key: 'D',
+        orderHint: '推奨③',
+        envelopeSub: '現地の村のリーダーと若者たちからの手紙',
+        headline: '「いつまで『かわいそうな人』として、誰かの気まぐれを待てばいいの？」',
+        sender: '差出人：鉱山地域の自治会リーダー・若者代表',
+        paragraphs: [
+          '毎年食料とお金を寄付してくれる気持ちはありがたいです。でも、私たちの国には世界の最先端を支える豊かな資源があります。本当は誰かにもらって生きるのではなく、自分たちの誇りをもって働いて稼ぎたいのです。',
+          'それに、一番こわいのは「もし日本の会社の業績が悪くなったり、世間の関心が薄れたりして、ある日突然寄付が打ち切られたらどうなるのか」ということです。',
+          '寄付に頼りきっていた村に、産業や技術は何も残っていません。支援が止まった瞬間、私たちは前よりもっと苦しい状態へ突き落とされてしまいます。'
+        ],
+        reality: '現地の人々の誇り（尊厳）を傷つけるだけでなく、業績悪化や関心低下で「支援が打ち切られた時のリスク」が大きく、根本解決にならない。'
+      },
+      C: {
+        key: 'C',
+        orderHint: '推奨④（最後！）',
+        envelopeSub: '日本本社の販売チーム ＆ 現地の学校建設スタッフからの緊急連絡',
+        headline: '「＋1万5,000円の新製品が全く売れない…！ 現地支援も打ち切りに…」',
+        sender: '差出人：日本本社マーケティング部 ＆ 現地支援プロジェクト担当',
+        paragraphs: [
+          '前回学んだフェアトレードを応用し、適正賃金と安全な採掘のために端末を＋1万5,000円値上げして発売しました。誰もが「一番正しい案だ！」と拍手してくれました。',
+          'ところが発売から1か月、日本の店頭で起きたのは残酷な現実でした。板チョコの＋100円なら買えても、スマホやPC・ゲーム機の＋1万5,000円は高すぎたのです。お客さん（＝自分たち）の多くが、隣に並んでいた安い他社製品を買ってしまいました。',
+          '大赤字になった会社はプロジェクトの継続を断念。建設途中だった現地の学校や安全な採掘設備の支援も、途中で打ち切られてしまいました。「応援するからと期待させたのに…」と、現地には深い落胆だけが残っています。'
+        ],
+        reality: 'チョコ（＋100円）と高額なICT機器（＋1万5,000円）の壁。自分たち消費者が安い方を選べば売れず、結果的に「支援打ち切り」で現地をさらに傷つけてしまう。'
+      }
+    };
+
+    // 実物・現地写真データ（Wikimedia Commons公式URL＋オフライン/読込失敗時の安全なSVG図解フォールバック）
+    const PHOTOS = {
+      cobalt: {
+        badge: 'REAL MATERIAL • レアメタル実物',
+        title: 'コバルト（Cobalt）と鉱石の実物',
+        url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/Cobalt_ore_2.jpg/960px-Cobalt_ore_2.jpg',
+        caption: 'スマホ・PC・タブレット・ゲーム機のリチウムイオン電池の電極に使われるレアメタル「コバルト」。熱に強く、バッテリーの寿命と安全性を支える重要な金属です。',
+        credit: '出典：Wikimedia Commons（Cobalt ore）※オフライン時はお手元の資料集写真に差し替え可能',
+        fallbackSvg: `
+          <svg viewBox="0 0 640 340" class="w-full max-w-2xl h-auto">
+            <rect width="640" height="340" rx="18" fill="#0F172A"/>
+            <circle cx="210" cy="170" r="95" fill="#1E3A8A" opacity="0.45"/>
+            <polygon points="150,220 180,115 245,95 295,145 275,230 195,248" fill="#64748B" stroke="#94A3B8" stroke-width="4"/>
+            <polygon points="180,115 245,95 235,165 170,170" fill="#94A3B8"/>
+            <polygon points="245,95 295,145 275,230 235,165" fill="#3B82F6" opacity="0.65"/>
+            <polygon points="150,220 170,170 235,165 195,248" fill="#475569"/>
+            <text x="340" y="125" fill="#38BDF8" font-size="22" font-weight="900">Co（コバルト）原子番号 27</text>
+            <text x="340" y="162" fill="#E2E8F0" font-size="16" font-weight="700">・銀白色の光沢をもつレアメタル</text>
+            <text x="340" y="192" fill="#E2E8F0" font-size="16" font-weight="700">・スマホ・PC・ゲーム機の充電池に不可欠</text>
+            <text x="340" y="222" fill="#FBBF24" font-size="16" font-weight="900">・世界の生産の約73%がコンゴ民主共和国</text>
+            <text x="340" y="260" fill="#94A3B8" font-size="13">※ 端末内の実物写真がある場合は右下のボタンから表示できます</text>
+          </svg>
+        `
+      },
+      mine: {
+        badge: 'FIELD PHOTO • コンゴ民主共和国',
+        title: 'コンゴ民主共和国のコバルト採掘現場',
+        url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Kolwezi_mine.jpg/960px-Kolwezi_mine.jpg',
+        caption: 'コンゴ民主共和国南部には大規模な鉱山がある一方、周辺では安全装備のないまま手作業で鉱石を掘り出す「小規模手掘り採掘」に多くの大人や子どもが従事している実態が、ユニセフ等の調査で報告されています。',
+        credit: '出典：Wikimedia Commons（Kolwezi mining area, DR Congo）※出典：ユニセフ／アムネスティ調査報告',
+        fallbackSvg: `
+          <svg viewBox="0 0 640 340" class="w-full max-w-2xl h-auto">
+            <rect width="640" height="340" rx="18" fill="#1C1917"/>
+            <path d="M0 190 Q160 140 320 185 T640 165 L640 340 L0 340 Z" fill="#78350F"/>
+            <path d="M0 240 Q210 205 420 245 T640 220 L640 340 L0 340 Z" fill="#451A03"/>
+            <rect x="40" y="34" width="560" height="106" rx="14" fill="#0F172A" fill-opacity="0.88" stroke="#F59E0B" stroke-width="2"/>
+            <text x="64" y="68" fill="#FBBF24" font-size="19" font-weight="900">⛏️ コンゴ民主共和国・南部カタンガ地域の採掘現場</text>
+            <text x="64" y="98" fill="#F8FAFC" font-size="15" font-weight="700">・手作業で土砂を掘り、コバルトを含む鉱石を選別</text>
+            <text x="64" y="124" fill="#FDA4AF" font-size="15" font-weight="700">・落盤や健康被害の危険がある現場で働く子どもたちも報告されている</text>
+          </svg>
+        `
+      },
+      life: {
+        badge: 'FIELD CONTEXT • 現地の暮らしと経済格差',
+        title: '豊かな資源と厳しい生活水準のギャップ',
+        url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/Lubumbashi_market.jpg/960px-Lubumbashi_market.jpg',
+        caption: '世界有数のレアメタル産地でありながら、鉱石の加工や輸出の利益の多くが国外へ流れる構造により、1人当たり名目GDPは日本（約542万円）と比べ約40分の1（約13万円）にとどまっています。',
+        credit: '出典：IMF World Economic Outlook（2025年推計・1ドル＝150円換算）／ Wikimedia Commons',
+        fallbackSvg: `
+          <svg viewBox="0 0 640 340" class="w-full max-w-2xl h-auto">
+            <rect width="640" height="340" rx="18" fill="#0F172A"/>
+            <text x="40" y="54" fill="#38BDF8" font-size="20" font-weight="900">💰 1人当たり名目GDPの比較（IMF 2025・1ドル=150円換算）</text>
+            <text x="40" y="120" fill="#F8FAFC" font-size="18" font-weight="900">日本</text>
+            <rect x="150" y="96" width="420" height="36" rx="8" fill="#38BDF8"/>
+            <text x="480" y="121" fill="#0F172A" font-size="17" font-weight="900">約542万円</text>
+            <text x="40" y="200" fill="#F8FAFC" font-size="18" font-weight="900">コンゴ</text>
+            <rect x="150" y="176" width="14" height="36" rx="4" fill="#F43F5E"/>
+            <text x="176" y="201" fill="#FDA4AF" font-size="18" font-weight="900">約13万円（約40倍以上の格差）</text>
+            <text x="40" y="275" fill="#FBBF24" font-size="16" font-weight="800">発問：世界一の資源があるのに、なぜこんなに収入が少ないのだろう？</text>
+          </svg>
+        `
+      }
+    };
+
+    // 先生用 発問カンペ（各スライド連動）
+    const TEACHER_GUIDES = {
+      1: { time: '0〜2分', act: '第1幕：完全ミスリード', tip: 'ここでは「アフリカ」という言葉を一切出しません！明るくノリの良い商品企画会議の空気を作りましょう。', q: '「みんなが普段使っているスマホやPC、タブレット、ゲーム機器の『理想の次世代モデル』をクラスで作ろう！」' },
+      2: { time: '2〜4分', act: '第1幕：スピード2択投票', tip: 'テンポよく挙手させて投票ボタンをクリック。どちらを選んでも自然に大量生産・レアメタルの話題へ繋がります。最後に「発売する！」を押して暗転！', q: '「よし決定！明日、全国発売しよう！ポチッ……あれ？画面が…！？」' },
+      3: { time: '4〜6分', act: 'どんでん返し①：緊急リーク', tip: '暗転直後の静けさを活かします。「みんなが選んだ理想の製品、実は今SNSで大炎上しているんだ…」と低く語ります。', q: '「みんなの機器のバッテリーに欠かせない『ある鉱物』、どこで作られていると思う？」' },
+      4: { time: '6〜9分', act: '証拠①：資源グラフ＆実物写真', tip: 'コンゴ73%だけでなくプラチナ・タンタル等も示し、「アフリカ＝実は最先端ハイテクの宝庫！」と先入観をひっくり返します。', q: '「写真を見てみよう。実はアフリカの資源がないと、日本のスマホもゲームも動かないんだ！」' },
+      5: { time: '9〜13分', act: '証拠②：円換算GDP＆モノカルチャー', tip: '日本約542万円 vs コンゴ約13万円（約40倍差）を見せ、前回習ったカカオ（プランテーション農業）と繋げて【モノカルチャー経済】をオープン！', q: '「宝の山なのに、なぜこんなに貧しいの？前回習ったカカオと似ている点に気づいた人？」' },
+      6: { time: '13〜15分', act: '第2幕：緊急対策会議の4案', tip: '「明日発売する責任者として、どの案で炎上を乗り切る？」と問いかけ、まず個人で案と理由を端末に入力させます。', q: '「前回フェアトレードも習ったよね。さあ、開発チームとしてどの案を選ぶ？」' },
+      7: { time: '15〜24分', act: '第2幕：方式A 同意見エリア会議', tip: '個人入力が終わったら同じマークの仲間で集合（6人以上は分割）。場所メモは口頭に合わせて自由編集。提出カードをクリックして大画面共有！', q: '「同じ案を選んだ仲間で最強の理由をまとめよう！提出したら前の画面に映るよ！」' },
+      8: { time: '24〜31分', act: 'どんでん返し②：4通の本音レター', tip: '【重要】開封順は A → B → D → 最後に前回既習フェアトレードの壁を突く C の順が最も心が揺さぶられます！', q: '「1か月後、君たちの決断に対して現地と本社から手紙が届いたよ……全部ダメ？！どうすればいいんだ！？」' },
+      9: { time: '31〜33分', act: '第3幕：矢印が自分へ', tip: '誰か特定の悪者探しにせず、「安くて最新を求める私たち自身の生活」と直結していることに静かに気づかせます。', q: '「案Cが売れなかったのは、誰が安い方を選んだからだろう？」' },
+      10: { time: '33〜36分', act: 'どんでん返し③：産業の多様化＆都市鉱山', tip: '絶望で終わらせず、現地側の「産業の多様化」と日本側の読売新聞記事「都市鉱山（東京2020メダル等）」で希望と行動のヒントを提示します。', q: '「実はみんなの家や学校の引き出しにも、レアメタルが眠っているって知ってた？」' },
+      11: { time: '36〜40分', act: 'まとめ：正解のない問いへ', tip: '5分タイマーを回して振り返りを記入。道徳的視点（現地の人の気持ち）＋地理的視点（モノカルチャー・産業の多様化・都市鉱山）を自分の言葉でまとめます。', q: '「正解がないこの問題に、機器を使う私たち一人ひとりはこれからどう向き合う？」' }
+    };
+
+    /* ==========================================================================
+       2. アプリ状態＆Web Audio 効果音
+       ========================================================================== */
+    const state = {
+      currentSlide: 1,
+      sfxOn: true,
+      audioCtx: null,
+      guideOpen: false,
+
+      // SLIDE 2 の3連続2択投票状態
+      votes: { q1: null, q2: null, q3: null },
+      // SLIDE 5 の新出語句オープン状態
+      monoRevealed: false,
+      // SLIDE 7 の設定・リアルタイム受信データ・タイマー
+      roomCode: '2026',
+      syncMode: 'local', // 'cloud' | 'local'
+      placeMemos: { A: '', B: '', C: '', D: '' },
+      manualCounts: { A: 0, B: 0, C: 0, D: 0 },
+      liveMembers: [],
+      liveGroups: [],
+      // SLIDE 7 タイマー（自由設定）
+      timerMin: 5,
+      timerSec: 0,
+      timerRemaining: 300,
+      timerRunning: false,
+      timerInterval: null,
+      // SLIDE 11 振り返りタイマー
+      refTimerRemaining: 300,
+      refTimerRunning: false,
+      refTimerInterval: null,
+      // SLIDE 8 開封済み手紙
+      openedLetters: new Set(),
+      // カスタム差し替え写真（DataURL）
+      customPhotos: {},
+      activePhotoKey: null,
+      // 緊急速報タイマーID
+      leakTimers: []
+    };
+
+    function playSfx(type) {
+      if (!state.sfxOn) return;
+      try {
+        if (!state.audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          state.audioCtx = new Ctx();
+        }
+        if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+        const now = state.audioCtx.currentTime;
+        const osc = state.audioCtx.createOscillator();
+        const g = state.audioCtx.createGain();
+        osc.connect(g); g.connect(state.audioCtx.destination);
+
+        if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(680, now);
+          osc.frequency.exponentialRampToValueAtTime(920, now + 0.06);
+          g.gain.setValueAtTime(0.05, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now); osc.stop(now + 0.09);
+        } else if (type === 'alarm') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.setValueAtTime(340, now + 0.18);
+          osc.frequency.setValueAtTime(520, now + 0.36);
+          osc.frequency.setValueAtTime(340, now + 0.54);
+          g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.78);
+          osc.start(now); osc.stop(now + 0.8);
+        } else if (type === 'chime') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(659.25, now);
+          osc.frequency.setValueAtTime(880, now + 0.1);
+          g.gain.setValueAtTime(0.07, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.start(now); osc.stop(now + 0.32);
+        } else if (type === 'reveal') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.2);
+          g.gain.setValueAtTime(0.07, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          osc.start(now); osc.stop(now + 0.34);
+        } else if (type === 'shock') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.linearRampToValueAtTime(95, now + 0.35);
+          g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+          osc.start(now); osc.stop(now + 0.44);
+        }
+      } catch (e) {}
+    }
+
+    function toggleSfx() {
+      state.sfxOn = !state.sfxOn;
+      const btn = document.getElementById('btn-sfx');
+      if (btn) btn.textContent = state.sfxOn ? '🔊 音: ON' : '🔇 音: OFF';
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatMMSS(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const mm = String(Math.floor(s / 60)).padStart(2, '0');
+      const ss = String(s % 60).padStart(2, '0');
+      return `${mm}:${ss}`;
+    }
+
+    /* ==========================================================================
+       3. リアルタイム同期（BroadcastChannel ＋ Firebase Firestore 動的読込）
+       ========================================================================== */
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'africa-lesson-2026';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let localChannel = null;
+    let unsubMembersPres = null;
+    let unsubGroupsPres = null;
+
+    function parseLooseFirebaseConfig(raw) {
+      if (!raw) return null;
+      if (typeof raw === 'object') return raw;
+      const text = String(raw).trim();
+      if (!text) return null;
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        // FirebaseコンソールからそのままコピーしたJSオブジェクト形式にも対応
+        try {
+          const match = text.match(/\{[\s\S]*\}/);
+          if (!match) return null;
+          const jsonLike = match[0]
+            .replace(/\/\/.*$/gm, '')
+            .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+            .replace(/'/g, '"')
+            .replace(/,\s*}/g, '}');
+          return JSON.parse(jsonLike);
+        } catch (err) {
+          return null;
+        }
+      }
+    }
+
+    function resolveFirebaseConfig() {
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        const parsed = parseLooseFirebaseConfig(__firebase_config);
+        if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+      }
+      if (MANUAL_FIREBASE_CONFIG && MANUAL_FIREBASE_CONFIG.apiKey && MANUAL_FIREBASE_CONFIG.projectId) {
+        return MANUAL_FIREBASE_CONFIG;
+      }
+      try {
+        const saved = localStorage.getItem(SYNC_STORAGE_KEY);
+        const parsed = parseLooseFirebaseConfig(saved);
+        if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+      } catch (e) {}
+      return null;
+    }
+
+    function openSyncConfigModal() {
+      const inp = document.getElementById('sync-config-input');
+      const currentCfg = resolveFirebaseConfig();
+      if (inp) {
+        inp.value = currentCfg ? JSON.stringify(currentCfg, null, 2) : '';
+      }
+      document.getElementById('sync-config-modal').classList.remove('hidden');
+    }
+
+    function closeSyncConfigModal() {
+      document.getElementById('sync-config-modal').classList.add('hidden');
+    }
+
+    async function saveSyncConfigFromModal() {
+      const inp = document.getElementById('sync-config-input');
+      const parsed = parseLooseFirebaseConfig(inp ? inp.value : '');
+      if (!parsed || !parsed.apiKey || !parsed.projectId) {
+        showToast('⚠️ apiKey と projectId を含む正しいFirebase設定を貼り付けてください');
+        return;
+      }
+      try {
+        localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify(parsed));
+      } catch (e) {}
+      closeSyncConfigModal();
+      showToast('🔄 Firebaseへ接続しています…');
+      await connectFirebaseReceiver(parsed);
+    }
+
+    function clearSavedSyncConfig() {
+      try { localStorage.removeItem(SYNC_STORAGE_KEY); } catch (e) {}
+      if (unsubMembersPres) { try { unsubMembersPres(); } catch (e) {} unsubMembersPres = null; }
+      if (unsubGroupsPres) { try { unsubGroupsPres(); } catch (e) {} unsubGroupsPres = null; }
+      state.syncMode = 'local';
+      updateHeaderSyncPill();
+      closeSyncConfigModal();
+      showToast('保存されていたFirebase設定を消去し、ローカル連携へ戻しました');
+    }
+
+    function updateHeaderSyncPill() {
+      const pill = document.getElementById('header-sync-pill');
+      if (!pill) return;
+      if (state.syncMode === 'cloud') {
+        pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span>オンライン同期中（${escapeHtml(state.roomCode)}）`;
+      } else {
+        pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400"></span>ローカル連携（${escapeHtml(state.roomCode)}）`;
+      }
+    }
+
+    function upsertLiveMember(data) {
+      if (!data || !data.id) return;
+      const idx = state.liveMembers.findIndex(m => m.id === data.id);
+      if (idx >= 0) state.liveMembers[idx] = data;
+      else state.liveMembers.push(data);
+      if (state.currentSlide === 7) renderCurrentSlide();
+    }
+
+    function upsertLiveGroup(data) {
+      if (!data || !data.id) return;
+      const prev = state.liveGroups.find(g => g.id === data.id);
+      const wasSubmitted = prev ? Boolean(prev.submitted) : false;
+      const idx = state.liveGroups.findIndex(g => g.id === data.id);
+      if (idx >= 0) state.liveGroups[idx] = data;
+      else state.liveGroups.push(data);
+
+      if (data.submitted && !wasSubmitted && data.roomCode === state.roomCode) {
+        playSfx('chime');
+        showToast(`📩 「${data.groupName || '班'}」の意見が届きました！`);
+      }
+      if (state.currentSlide === 7) renderCurrentSlide();
+    }
+
+    async function initRealtimeReceiver() {
+      // 同一ブラウザ内タブ間リアルタイム連携（BroadcastChannel）
+      try {
+        if ('BroadcastChannel' in window && !localChannel) {
+          localChannel = new BroadcastChannel('africa_emergency_meeting_sync_v1');
+          localChannel.onmessage = (ev) => {
+            const msg = ev.data;
+            if (!msg) return;
+            if (msg.type === 'MEMBER_UPDATE' && msg.data) upsertLiveMember(msg.data);
+            else if (msg.type === 'GROUP_UPDATE' && msg.data) upsertLiveGroup(msg.data);
+          };
+          localChannel.postMessage({ type: 'REQUEST_SYNC' });
+        }
+      } catch (e) {}
+
+      const firebaseConfig = resolveFirebaseConfig();
+      if (firebaseConfig) {
+        await connectFirebaseReceiver(firebaseConfig);
+      } else {
+        updateHeaderSyncPill();
+      }
+    }
+
+    async function connectFirebaseReceiver(firebaseConfig) {
+      try {
+        if (unsubMembersPres) { try { unsubMembersPres(); } catch (e) {} unsubMembersPres = null; }
+        if (unsubGroupsPres) { try { unsubGroupsPres(); } catch (e) {} unsubGroupsPres = null; }
+
+        const [appMod, authMod, fsMod] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+          import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+        ]);
+        const appName = `pres_${firebaseConfig.projectId}`;
+        const existingApps = typeof appMod.getApps === 'function' ? appMod.getApps() : [];
+        const existing = existingApps.find(a => a.name === appName);
+        const app = existing || appMod.initializeApp(firebaseConfig, appName);
+        auth = authMod.getAuth(app);
+        db = fsMod.getFirestore(app);
+
+        let cred = null;
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          try {
+            cred = await authMod.signInWithCustomToken(auth, __initial_auth_token);
+          } catch (tokenErr) {
+            cred = await authMod.signInAnonymously(auth);
+          }
+        } else {
+          cred = await authMod.signInAnonymously(auth);
+        }
+
+        currentUser = (cred && cred.user) || auth.currentUser;
+        if (currentUser) {
+          state.syncMode = 'cloud';
+          updateHeaderSyncPill();
+          showToast('🟢 オンライン同期に接続しました！');
+
+          const membersCol = fsMod.collection(db, 'artifacts', appId, 'public', 'data', 'meeting_members');
+          unsubMembersPres = fsMod.onSnapshot(
+            membersCol,
+            (snap) => {
+              const list = [];
+              snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+              const keptSamples = state.liveMembers.filter(m => m.isTestSample);
+              state.liveMembers = [...list, ...keptSamples];
+              if (state.currentSlide === 7) renderCurrentSlide();
+            },
+            () => {
+              state.syncMode = 'local';
+              updateHeaderSyncPill();
+            }
+          );
+
+          const groupsCol = fsMod.collection(db, 'artifacts', appId, 'public', 'data', 'meeting_groups');
+          unsubGroupsPres = fsMod.onSnapshot(
+            groupsCol,
+            (snap) => {
+              const prevIds = new Set(state.liveGroups.filter(g => g.submitted).map(g => g.id));
+              const list = [];
+              snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+              const keptSamples = state.liveGroups.filter(g => g.isTestSample);
+              state.liveGroups = [...list, ...keptSamples];
+              const newlySubmitted = list.find(g => g.submitted && g.roomCode === state.roomCode && !prevIds.has(g.id));
+              if (newlySubmitted) {
+                playSfx('chime');
+                showToast(`📩 「${newlySubmitted.groupName || '班'}」の意見が届きました！`);
+              }
+              if (state.currentSlide === 7) renderCurrentSlide();
+            },
+            () => {
+              state.syncMode = 'local';
+              updateHeaderSyncPill();
+            }
+          );
+          return;
+        }
+      } catch (e) {
+        showToast('⚠️ Firebase接続に失敗しました（匿名認証・Firestoreルールを確認してください）');
+      }
+      state.syncMode = 'local';
+      updateHeaderSyncPill();
+    }
+
+    /* ==========================================================================
+       4. テーマ切替（第1幕の爽やかな白 → 暗転後の重厚なダーク）＆スライド遷移
+       ========================================================================== */
+    function applyThemeForSlide(n) {
+      const isBright = n <= 2;
+      const body = document.getElementById('app-body');
+      const topBar = document.getElementById('top-bar');
+      const bottomBar = document.getElementById('bottom-bar');
+      const actBadge = document.getElementById('act-badge');
+
+      if (isBright) {
+        body.className = 'bg-gradient-to-br from-sky-50 via-white to-indigo-50 text-slate-900 min-h-screen flex flex-col transition-colors duration-500';
+        topBar.className = 'sticky top-0 z-30 border-b px-4 py-2.5 transition-colors duration-500 bg-white/95 border-slate-200 text-slate-900 backdrop-blur';
+        bottomBar.className = 'sticky bottom-0 z-30 border-t px-4 py-2.5 transition-colors duration-500 bg-white/95 border-slate-200 text-slate-900 backdrop-blur';
+        actBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-black font-en bg-sky-600 text-white';
+        actBadge.textContent = 'ACT 1 • NEW PRODUCT';
+      } else {
+        body.className = 'bg-slate-950 text-white min-h-screen flex flex-col transition-colors duration-500';
+        topBar.className = 'sticky top-0 z-30 border-b px-4 py-2.5 transition-colors duration-500 bg-slate-900/95 border-slate-800 text-white backdrop-blur';
+        bottomBar.className = 'sticky bottom-0 z-30 border-t px-4 py-2.5 transition-colors duration-500 bg-slate-900/95 border-slate-800 text-white backdrop-blur';
+        if (n <= 5) {
+          actBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-black font-en bg-rose-600 text-white';
+          actBadge.textContent = 'LEAK • 緊急リーク';
+        } else if (n <= 8) {
+          actBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-black font-en bg-amber-500 text-slate-950';
+          actBadge.textContent = 'ACT 2 • 緊急対策会議';
+        } else {
+          actBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-black font-en bg-emerald-500 text-slate-950';
+          actBadge.textContent = 'ACT 3 • 自分事と希望';
+        }
+      }
+
+      document.getElementById('slide-indicator').textContent = `SLIDE ${n} / ${TOTAL_SLIDES}`;
+      document.getElementById('btn-prev').disabled = n <= 1;
+      document.getElementById('btn-next').disabled = n >= TOTAL_SLIDES;
+
+      // ドットナビ描画
+      document.getElementById('slide-dots').innerHTML = Array.from({ length: TOTAL_SLIDES }, (_, i) => {
+        const num = i + 1;
+        const active = num === n;
+        const baseColor = isBright
+          ? (active ? 'bg-sky-600 text-white w-7' : 'bg-slate-200 hover:bg-slate-300 text-slate-600 w-6')
+          : (active ? 'bg-sky-400 text-slate-950 w-7' : 'bg-slate-800 hover:bg-slate-700 text-slate-400 w-6');
+        return `<button type="button" onclick="goSlide(${num})" class="h-6 rounded-lg text-[11px] font-black font-en transition ${baseColor}">${num}</button>`;
+      }).join('');
+    }
+
+    function goSlide(n) {
+      const target = Math.max(1, Math.min(TOTAL_SLIDES, n));
+      state.currentSlide = target;
+      applyThemeForSlide(target);
+      renderCurrentSlide();
+      renderTeacherGuide();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function prevSlide() { playSfx('click'); goSlide(state.currentSlide - 1); }
+    function nextSlide() { playSfx('click'); goSlide(state.currentSlide + 1); }
+
+    /* ==========================================================================
+       5. 緊急速報ロング演出（約4.6秒・3段階）
+       ========================================================================== */
+    function triggerDarkLeak() {
+      playSfx('alarm');
+      clearLeakTimers();
+      const overlay = document.getElementById('dark-leak-overlay');
+      const st1 = document.getElementById('leak-stage-1');
+      const st2 = document.getElementById('leak-stage-2');
+      const st3 = document.getElementById('leak-stage-3');
+
+      overlay.classList.remove('hidden', 'alert-bg-pulse');
+      overlay.classList.add('bg-black');
+      st1.classList.remove('hidden');
+      st2.classList.add('hidden');
+      st3.classList.add('hidden');
+
+      state.leakTimers.push(setTimeout(() => {
+        playSfx('alarm');
+        overlay.classList.remove('bg-black');
+        overlay.classList.add('alert-bg-pulse');
+        st1.classList.add('hidden');
+        st2.classList.remove('hidden');
+      }, 1300));
+
+      state.leakTimers.push(setTimeout(() => {
+        playSfx('shock');
+        overlay.classList.remove('alert-bg-pulse');
+        overlay.classList.add('bg-slate-950');
+        st2.classList.add('hidden');
+        st3.classList.remove('hidden');
+      }, 3100));
+
+      state.leakTimers.push(setTimeout(() => {
+        finishDarkLeakNow();
+      }, 4600));
+    }
+
+    function clearLeakTimers() {
+      state.leakTimers.forEach(t => clearTimeout(t));
+      state.leakTimers = [];
+    }
+
+    function finishDarkLeakNow() {
+      clearLeakTimers();
+      const overlay = document.getElementById('dark-leak-overlay');
+      if (overlay) overlay.classList.add('hidden');
+      goSlide(3);
+    }
+
+    /* ==========================================================================
+       6. 各スライド描画（SLIDE 1〜11）
+       ========================================================================== */
+    function renderCurrentSlide() {
+      const stage = document.getElementById('slide-stage');
+      if (!stage) return;
+
+      const s = state.currentSlide;
+      if (s === 1) stage.innerHTML = renderSlide1();
+      else if (s === 2) stage.innerHTML = renderSlide2();
+      else if (s === 3) stage.innerHTML = renderSlide3();
+      else if (s === 4) stage.innerHTML = renderSlide4();
+      else if (s === 5) stage.innerHTML = renderSlide5();
+      else if (s === 6) stage.innerHTML = renderSlide6();
+      else if (s === 7) stage.innerHTML = renderSlide7();
+      else if (s === 8) stage.innerHTML = renderSlide8();
+      else if (s === 9) stage.innerHTML = renderSlide9();
+      else if (s === 10) stage.innerHTML = renderSlide10();
+      else if (s === 11) stage.innerHTML = renderSlide11();
+    }
+
+    /* --- SLIDE 1：完全ミスリード（爽やかな新製品企画発表会） --- */
+    function renderSlide1() {
+      return `
+        <div class="slide-enter text-center max-w-4xl mx-auto space-y-7 py-6">
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-100 border border-sky-300 text-sky-800 text-xs sm:text-sm font-black font-en">
+            ✨ NEXT-GEN TECH PROJECT 2026
+          </div>
+          <h1 class="text-3xl sm:text-6xl font-black tracking-tight text-slate-900 leading-tight">
+            君たちの手で、<br>
+            <span class="bg-gradient-to-r from-sky-600 to-indigo-600 bg-clip-text text-transparent">次世代モデル</span>を企画せよ！
+          </h1>
+          <p class="text-base sm:text-xl font-bold text-slate-600 leading-relaxed max-w-2xl mx-auto">
+            今日はみんな、日本の人気デジタルメーカーの開発チームだ！<br>
+            <strong class="text-slate-900">君たちが持っているであろうスマホやPC、タブレット、ゲーム機器</strong>の<br>
+            「明日発売する最強の新モデル」のスペックを、クラス全員の多数決で決めよう！
+          </p>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-3xl mx-auto pt-2">
+            <div class="bg-white border-2 border-slate-200 rounded-2xl p-4 shadow-sm">
+              <div class="text-3xl mb-1">📱</div>
+              <div class="text-sm font-black text-slate-800">スマホ</div>
+            </div>
+            <div class="bg-white border-2 border-slate-200 rounded-2xl p-4 shadow-sm">
+              <div class="text-3xl mb-1">💻</div>
+              <div class="text-sm font-black text-slate-800">PC・ノート</div>
+            </div>
+            <div class="bg-white border-2 border-slate-200 rounded-2xl p-4 shadow-sm">
+              <div class="text-3xl mb-1">📲</div>
+              <div class="text-sm font-black text-slate-800">タブレット</div>
+            </div>
+            <div class="bg-white border-2 border-slate-200 rounded-2xl p-4 shadow-sm">
+              <div class="text-3xl mb-1">🎮</div>
+              <div class="text-sm font-black text-slate-800">ゲーム機器</div>
+            </div>
+          </div>
+
+          <div class="pt-3">
+            <button type="button" onclick="nextSlide()"
+              class="px-9 py-4 rounded-2xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:brightness-110 text-white text-lg sm:text-xl font-black shadow-xl transition">
+              さっそく3連続スピード企画会議へ！ →
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    /* --- SLIDE 2：3連続スピード2択投票（どちらを選んでも自然に接続） --- */
+    function pickVote(qKey, choice) {
+      playSfx('click');
+      state.votes[qKey] = choice;
+      renderCurrentSlide();
+    }
+
+    function renderSlide2() {
+      const qs = [
+        {
+          key: 'q1', num: 'Q1', title: '一番こだわりたい性能は？',
+          a: { id: 'thin', icon: '⚡', label: '超薄型・サクサク高速処理！' },
+          b: { id: 'battery', icon: '🔋', label: '1日ずっと切れない超長持ちバッテリー！' }
+        },
+        {
+          key: 'q2', num: 'Q2', title: 'みんなが買いやすい値段設定は？',
+          a: { id: 'cheap', icon: '💰', label: '家計やお小遣いにやさしいお手頃価格！' },
+          b: { id: 'high', icon: '👑', label: '少し高くても最新ハイスペックモデル！' }
+        },
+        {
+          key: 'q3', num: 'Q3', title: '新モデルの発売ペースは？',
+          a: { id: 'yearly', icon: '✨', label: '毎年どんどん最新モデルを発売する！' },
+          b: { id: 'long', icon: '🛠️', label: '数年ごとにじっくり改良して発売する！' }
+        }
+      ];
+
+      const allPicked = Boolean(state.votes.q1 && state.votes.q2 && state.votes.q3);
+      return `
+        <div class="slide-enter max-w-5xl mx-auto w-full space-y-5">
+          <div class="text-center">
+            <span class="inline-block px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-black font-en mb-1.5">SPEED VOTING • 挙手で決定</span>
+            <h2 class="text-2xl sm:text-4xl font-black text-slate-900">次世代スマホ・PC・タブレット・ゲーム機器 企画会議！</h2>
+            <p class="text-sm font-bold text-slate-600 mt-1">3つのポイントでクラス多数決をとって、明日発売する仕様を確定しよう！</p>
+          </div>
+
+          <div class="space-y-3.5">
+            ${qs.map(q => `
+              <div class="bg-white border-2 border-slate-200 rounded-2xl p-4 shadow-sm">
+                <div class="text-xs sm:text-sm font-black text-sky-700 mb-2.5">${q.num}：${q.title}</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  ${[q.a, q.b].map(opt => {
+                    const sel = state.votes[q.key] === opt.id;
+                    return `
+                      <button type="button" onclick="pickVote('${q.key}', '${opt.id}')"
+                        class="text-left p-4 rounded-xl border-2 transition flex items-center justify-between gap-3 ${sel ? 'bg-sky-600 border-sky-700 text-white shadow-md' : 'bg-slate-50 hover:bg-sky-50 border-slate-200 text-slate-800'}">
+                        <div class="flex items-center gap-3">
+                          <span class="text-2xl">${opt.icon}</span>
+                          <span class="text-sm sm:text-base font-black">${opt.label}</span>
+                        </div>
+                        ${sel ? '<span class="px-2.5 py-0.5 rounded-full bg-white text-sky-700 text-xs font-black">✓ 決定</span>' : ''}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="bg-white border-2 border-indigo-200 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+            <div class="text-sm font-bold text-slate-600">
+              ${allPicked
+                ? '<span class="text-indigo-700 font-black">🎉 クラスみんなの理想の次世代モデルが完成！ いよいよ明日、全国発売だ！</span>'
+                : '3つの質問をすべて選んで、発売ボタンを押そう！（途中でも押せます）'}
+            </div>
+            <button type="button" onclick="triggerDarkLeak()"
+              class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-sky-600 hover:brightness-110 text-white text-base sm:text-lg font-black shadow-xl transition">
+              🚀 明日、全国発売する！！
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    /* --- SLIDE 3：暗転直後（緊急リーク導入） --- */
+    function renderSlide3() {
+      const summary = [
+        state.votes.q1 === 'thin' ? '薄型・高速処理' : '超長持ちバッテリー',
+        state.votes.q2 === 'high' ? '最新ハイスペック' : '買いやすいお手頃価格',
+        state.votes.q3 === 'long' ? 'じっくり改良モデル' : '次々と生まれる最新モデル'
+      ].join(' × ');
+
+      return `
+        <div class="slide-enter max-w-5xl mx-auto w-full space-y-6">
+          <div class="bg-rose-950/60 border-2 border-rose-500 rounded-3xl p-6 sm:p-8 space-y-4">
+            <div class="inline-block px-3.5 py-1 rounded-full bg-rose-600 text-white text-xs font-black font-en">
+              🚨 EMERGENCY LEAK • 発売直前の大炎上
+            </div>
+            <h2 class="text-2xl sm:text-5xl font-black leading-tight text-white">
+              君たちが選んだ次世代モデルが、<br>
+              発売前夜に<span class="text-rose-400">世界中で大炎上</span>した。
+            </h2>
+            <p class="text-sm sm:text-lg font-bold text-rose-100/90 leading-relaxed">
+              先ほどみんなが選んだ条件（<strong>${escapeHtml(summary)}</strong>）で作られるスマホやPC、タブレット、ゲーム機器。<br>
+              その内部の<strong>充電池（リチウムイオン電池）</strong>には、ある希少な鉱物（レアメタル）が欠かせない。
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl p-5 space-y-2">
+              <div class="text-xs font-black text-sky-400 font-en">KEY MINERAL</div>
+              <div class="text-xl sm:text-2xl font-black text-white">🔋 レアメタル「コバルト」</div>
+              <p class="text-sm text-slate-300 font-bold leading-relaxed">
+                薄くて・安全で・長持ちする充電池を作るために世界中で使われている金属。どんなモデルを選んでも、私たちのデジタル機器に深く関わっている。
+              </p>
+            </div>
+            <div class="bg-slate-900 border-2 border-amber-400/70 rounded-2xl p-5 flex flex-col justify-center space-y-2">
+              <div class="text-xs font-black text-amber-400 font-en">QUESTION</div>
+              <div class="text-xl sm:text-2xl font-black text-white">
+                この「コバルト」、世界のどこで一番多く掘られていると思う？
+              </div>
+              <p class="text-xs sm:text-sm text-slate-400 font-bold">
+                アメリカ？ 中国？ 日本？ それとも……？ 次のスライドで世界のデータを見てみよう。
+              </p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* --- SLIDE 4：リーク① データグラフ（USGS 2026）＆実物・現地写真ボタン --- */
+    function renderSlide4() {
+      const minerals = [
+        { name: 'コバルト（電池）', country: 'コンゴ民主共和国', pct: 73, color: 'bg-rose-500' },
+        { name: 'プラチナ（排ガス浄化等）', country: '南アフリカ共和国', pct: 71, color: 'bg-sky-500' },
+        { name: 'タンタル（電子部品）', country: 'コンゴ・ルワンダ等', pct: 52, color: 'bg-amber-400' },
+        { name: 'クロム（ステンレス鋼）', country: '南アフリカ共和国', pct: 45, color: 'bg-emerald-400' },
+        { name: 'マンガン（電池・鉄鋼）', country: '南アフリカ・ガボン等', pct: 38, color: 'bg-violet-400' }
+      ];
+
+      return `
+        <div class="slide-enter max-w-6xl mx-auto w-full space-y-5">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <span class="inline-block px-3 py-1 rounded-full bg-rose-600/25 border border-rose-400 text-rose-300 text-xs font-black font-en mb-1">
+                LEAK 01 • 実はアフリカは「世界のハイテク資源庫」だった！
+              </span>
+              <h2 class="text-2xl sm:text-4xl font-black text-white">
+                世界のコバルトの<span class="text-rose-400">約73%</span>は、アフリカ・コンゴ産！
+              </h2>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="openPhotoModal('cobalt')"
+                class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs sm:text-sm font-black shadow transition">
+                📷 コバルト実物写真を見る
+              </button>
+              <button type="button" onclick="openPhotoModal('mine')"
+                class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-black shadow transition">
+                📷 コンゴ採掘現場の写真を見る
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- 左：グラフ -->
+            <div class="lg:col-span-7 bg-slate-900 border-2 border-slate-700 rounded-3xl p-5 sm:p-6 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm sm:text-base font-black text-sky-300">📊 世界生産に占めるアフリカ主要国の割合（レアメタル・鉱産資源）</h3>
+              </div>
+              <div class="space-y-3.5">
+                ${minerals.map(m => `
+                  <div>
+                    <div class="flex justify-between text-xs sm:text-sm font-black mb-1">
+                      <span>${m.name} <span class="text-slate-400 font-bold">（${m.country}）</span></span>
+                      <span class="font-en text-white">${m.pct}%</span>
+                    </div>
+                    <div class="w-full h-5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+                      <div class="h-full ${m.color} rounded-full" style="width:${m.pct}%"></div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+              <p class="text-[11px] font-bold text-slate-400 pt-1">
+                出典：アメリカ地質調査所（USGS）Mineral Commodity Summaries 2026 および JOGMEC 資料より作成
+              </p>
+            </div>
+
+            <!-- 右：現場で起きている衝撃 -->
+            <div class="lg:col-span-5 bg-rose-950/45 border-2 border-rose-500/80 rounded-3xl p-5 sm:p-6 flex flex-col justify-between space-y-4">
+              <div class="space-y-3">
+                <div class="text-xs font-black text-rose-300 font-en">WHAT IS HAPPENING ON SITE?</div>
+                <h3 class="text-xl sm:text-2xl font-black text-white leading-snug">
+                  最先端機器のウラで起きている「手掘り採掘」と「子ども労働」
+                </h3>
+                <ul class="space-y-2.5 text-sm font-bold text-rose-100 leading-relaxed">
+                  <li>⛏️ コンゴ民主共和国のコバルトの一部は、安全装備のない<strong>「小規模手掘り鉱山」</strong>で掘られている。</li>
+                  <li>👧 ユニセフ等の調査では、落盤や粉じんの危険がある採掘現場で<strong>子どもを含む労働者</strong>が働いている実態が報告されている。</li>
+                  <li>📱 つまり、私たちが毎日使うスマホ・PC・タブレット・ゲーム機器と、コンゴの現場はつながっている。</li>
+                </ul>
+              </div>
+              <div class="bg-slate-950/70 rounded-xl p-3 text-[11px] font-bold text-slate-300 border border-slate-700">
+                出典：ユニセフ（国連児童基金）・アムネスティ・インターナショナル調査報告
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* --- SLIDE 5：リーク② 円換算GDP比較 ＋ 新出語句「モノカルチャー経済」 --- */
+    function revealMono() {
+      playSfx('reveal');
+      state.monoRevealed = true;
+      renderCurrentSlide();
+    }
+
+    function renderSlide5() {
+      return `
+        <div class="slide-enter max-w-6xl mx-auto w-full space-y-5">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <span class="inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-black font-en mb-1">
+                LEAK 02 • 宝の山なのに、なぜ貧しい？
+              </span>
+              <h2 class="text-2xl sm:text-4xl font-black text-white">
+                世界一の資源国と日本の「1人当たりGDP」を比べてみよう
+              </h2>
+            </div>
+            <button type="button" onclick="openPhotoModal('life')"
+              class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs sm:text-sm font-black shadow transition">
+              📷 現地の暮らし・格差資料を見る
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- 左：円換算GDP棒グラフ -->
+            <div class="lg:col-span-6 bg-slate-900 border-2 border-slate-700 rounded-3xl p-5 sm:p-6 space-y-5">
+              <h3 class="text-sm sm:text-base font-black text-sky-300">💴 1人当たり名目GDPの比較（日本円換算）</h3>
+
+              <div class="space-y-5">
+                <div>
+                  <div class="flex justify-between items-baseline mb-1.5">
+                    <span class="text-base sm:text-lg font-black text-white">🇯🇵 日本</span>
+                    <span class="text-xl sm:text-3xl font-black font-en text-sky-400">約542万円</span>
+                  </div>
+                  <div class="w-full h-9 bg-slate-950 rounded-xl overflow-hidden border border-slate-800">
+                    <div class="h-full bg-gradient-to-r from-sky-500 to-cyan-400 rounded-xl" style="width: 100%"></div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex justify-between items-baseline mb-1.5">
+                    <span class="text-base sm:text-lg font-black text-white">🇨🇩 コンゴ民主共和国</span>
+                    <span class="text-xl sm:text-3xl font-black font-en text-rose-400">約13万円</span>
+                  </div>
+                  <div class="w-full h-9 bg-slate-950 rounded-xl overflow-hidden border border-slate-800 flex items-center">
+                    <div class="h-full bg-rose-500 rounded-l-xl" style="width: 3%"></div>
+                    <span class="ml-3 text-xs sm:text-sm font-black text-rose-300">← 約40倍以上の格差！！</span>
+                  </div>
+                </div>
+              </div>
+
+              <p class="text-[11px] font-bold text-slate-400">
+                出典：IMF World Economic Outlook（2025年推計値：日本 約36,119ドル／コンゴ民主共和国 約871ドルを1ドル＝150円で換算）
+              </p>
+            </div>
+
+            <!-- 右：前回（農業）との共通点 → 新出語句オープン -->
+            <div class="lg:col-span-6 bg-slate-900 border-2 border-amber-400/70 rounded-3xl p-5 sm:p-6 flex flex-col justify-between space-y-4">
+              <div class="space-y-3">
+                <div class="text-xs font-black text-amber-400 font-en">THINK • 前回の授業を思い出そう！</div>
+                <h3 class="text-lg sm:text-2xl font-black text-white leading-snug">
+                  なぜ、世界一の宝（コバルト）があるのに国が貧しいのだろう？
+                </h3>
+                <div class="grid grid-cols-2 gap-2.5 text-xs sm:text-sm font-bold">
+                  <div class="bg-slate-950 border border-slate-700 rounded-xl p-3">
+                    <div class="text-amber-300 font-black mb-1">🍫 前回：農業</div>
+                    カカオ・コーヒーなど特定の農産物を原料のまま安く輸出（プランテーション農業）
+                  </div>
+                  <div class="bg-slate-950 border border-rose-500/60 rounded-xl p-3">
+                    <div class="text-rose-300 font-black mb-1">⛏️ 今回：鉱産資源</div>
+                    コバルトなど特定の鉱物を原料のまま安く輸出（加工のもうけは外国へ）
+                  </div>
+                </div>
+              </div>
+
+              ${state.monoRevealed ? `
+                <div class="bg-emerald-950/70 border-2 border-emerald-400 rounded-2xl p-4 space-y-1.5 slide-enter">
+                  <div class="text-xs font-black text-emerald-300">✨ 今日の新出キーワード（教科書重要語句）</div>
+                  <div class="text-2xl sm:text-3xl font-black text-white">【モノカルチャー経済】</div>
+                  <p class="text-xs sm:text-sm font-bold text-emerald-100 leading-relaxed">
+                    特定の農産物や鉱産資源の輸出に頼る経済のしくみ。国際価格が下がると国の収入が大きく落ち込み、加工の利益も現地に残りにくい！
+                  </p>
+                </div>
+              ` : `
+                <button type="button" onclick="revealMono()"
+                  class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-slate-950 text-base sm:text-lg font-black shadow-lg transition">
+                  🔓 この経済のしくみの名前をオープン！
+                </button>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* --- SLIDE 6：第2幕・緊急対策会議の4案提示（場所指定なし） --- */
+    function renderSlide6() {
+      return `
+        <div class="slide-enter max-w-6xl mx-auto w-full space-y-5">
+          <div class="bg-rose-950/60 border-2 border-rose-500 rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-black text-rose-300 font-en">ACT 2 • EMERGENCY DECISION</div>
+              <h2 class="text-xl sm:text-3xl font-black text-white mt-0.5">
+                大炎上中の開発チーム、緊急対策会議！ 君ならどの案を選ぶ？
+              </h2>
+              <p class="text-xs sm:text-sm font-bold text-rose-100/90 mt-1">
+                明日発売を控えた責任者として、4つの案から<strong>1つを選んで自分の理由を書く</strong>→同じ案の仲間と作戦会議だ！
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            ${['A', 'B', 'C', 'D'].map(k => {
+              const o = OPTIONS[k];
+              return `
+                <div class="bg-slate-900 border-2 ${o.borderClass} rounded-2xl p-5 space-y-2.5 shadow-lg">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="px-3.5 py-1 rounded-xl text-base font-black ${o.pillClass}">${o.title}</span>
+                  </div>
+                  <div class="text-lg sm:text-xl font-black text-white leading-snug">${o.short}</div>
+                  <p class="text-xs sm:text-sm text-slate-300 font-bold leading-relaxed">${o.desc}</p>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="text-center text-sm font-black text-amber-300">
+            📱 まずは自分の端末（緊急対策会議アプリ）で「①案の選択」と「②個人の理由」を入力しよう！
+          </div>
+        </div>
+      `;
+    }
+
+    /* --- SLIDE 7：緊急対策会議・リアルタイム連携＆自由設定タイマー＆テスト投稿 --- */
+    function getCountsByOption() {
+      const counts = { A: 0, B: 0, C: 0, D: 0 };
+      const roomMembers = state.liveMembers.filter(m => m.roomCode === state.roomCode && m.selectedKey && counts[m.selectedKey] !== undefined);
+      roomMembers.forEach(m => counts[m.selectedKey]++);
+      ['A', 'B', 'C', 'D'].forEach(k => {
+        counts[k] = Math.max(0, counts[k] + (state.manualCounts[k] || 0));
+      });
+      return counts;
+    }
+
+    function getSubmittedGroupsByOption(optKey) {
+      return state.liveGroups
+        .filter(g => g.roomCode === state.roomCode && g.optionKey === optKey && g.submitted)
+        .sort((a, b) => (a.groupNum || 0) - (b.groupNum || 0));
+    }
+
+    function renderSlide7() {
+      const counts = getCountsByOption();
+      const hasSamples = state.liveGroups.some(g => g.isTestSample) || state.liveMembers.some(m => m.isTestSample);
+
+      return `
+        <div class="slide-enter max-w-7xl mx-auto w-full space-y-4">
+          <!-- 上段コントロールバー：タイマー（自由設定）＆クラスコード＆テストサンプルボタン -->
+          <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+            <!-- シンプルな「タイマー」（分・秒自由設定＋増減） -->
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="text-sm sm:text-base font-black text-amber-300">⏱️ タイマー</span>
+              <span id="s7-timer-display" class="font-en text-2xl sm:text-3xl font-black px-3 py-1 rounded-xl bg-slate-950 border-2 ${state.timerRemaining <= 30 ? 'border-rose-500 text-rose-400' : 'border-sky-500/70 text-emerald-400'}">
+                ${formatMMSS(state.timerRemaining)}
+              </span>
+
+              <div class="flex items-center gap-1 bg-slate-950 border border-slate-700 rounded-xl px-2 py-1">
+                <input id="s7-min-in" type="number" min="0" max="59" value="${state.timerMin}"
+                  onchange="setCustomTimerFromInputs()"
+                  class="w-11 bg-transparent text-center font-en text-sm font-black text-white outline-none" aria-label="分">
+                <span class="text-xs font-bold text-slate-400">分</span>
+                <input id="s7-sec-in" type="number" min="0" max="59" value="${state.timerSec}"
+                  onchange="setCustomTimerFromInputs()"
+                  class="w-11 bg-transparent text-center font-en text-sm font-black text-white outline-none" aria-label="秒">
+                <span class="text-xs font-bold text-slate-400">秒</span>
+              </div>
+
+              <button type="button" onclick="nudgeTimer(-60)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black text-slate-200">-1分</button>
+              <button type="button" onclick="nudgeTimer(60)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black text-slate-200">+1分</button>
+              <button type="button" onclick="toggleSlide7Timer()"
+                class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black ${state.timerRunning ? 'bg-amber-400 text-slate-950' : 'bg-emerald-500 text-slate-950'}">
+                ${state.timerRunning ? '⏸ 一時停止' : '▶ スタート'}
+              </button>
+              <button type="button" onclick="resetSlide7Timer()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-black text-slate-200">↺ リセット</button>
+            </div>
+
+            <!-- 右側：クラスコード＆テストサンプル投稿/消去 -->
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1.5 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1">
+                <span class="text-[11px] font-black text-sky-400">📡 コード</span>
+                <input type="text" maxlength="8" value="${escapeHtml(state.roomCode)}"
+                  onchange="changeRoomCode(this.value)"
+                  class="w-16 bg-transparent font-en text-xs font-black text-white text-center outline-none">
+              </div>
+
+              <button type="button" onclick="injectTestSamples()"
+                class="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-black shadow transition">
+                🧪 サンプル投稿
+              </button>
+              ${hasSamples ? `
+                <button type="button" onclick="clearTestSamples()"
+                  class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-900 border border-rose-500/70 text-rose-200 text-xs font-black transition">
+                  🧹 サンプル消去
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- 4つの案ごとのリアルタイム集計・場所メモ（自由編集）・提出意見一覧 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${['A', 'B', 'C', 'D'].map(k => {
+              const o = OPTIONS[k];
+              const cnt = counts[k];
+              const groups = getSubmittedGroupsByOption(k);
+              const splitWarn = cnt >= 6;
+              return `
+                <div class="bg-slate-900 border-2 ${o.borderClass} rounded-2xl p-4 flex flex-col gap-3">
+                  <!-- カードヘッダー：案名・人数・手動増減 -->
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="px-3 py-1 rounded-xl text-sm font-black ${o.pillClass}">${o.title}</span>
+                      ${splitWarn ? '<span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black">⚠️ 6人以上→2班に分割推奨</span>' : ''}
+                    </div>
+                    <div class="flex items-center gap-1.5 bg-slate-950 border border-slate-700 rounded-xl px-2 py-1">
+                      <button type="button" onclick="adjustManualCount('${k}', -1)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black text-white">－</button>
+                      <span class="font-en text-sm font-black text-white min-w-[3.2rem] text-center">${cnt} 人</span>
+                      <button type="button" onclick="adjustManualCount('${k}', 1)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black text-white">＋</button>
+                    </div>
+                  </div>
+
+                  <!-- 現場で自由編集できる場所メモ（空欄OK） -->
+                  <div class="flex items-center gap-2">
+                    <span class="text-[11px] font-black text-slate-400 shrink-0">📍 集合場所メモ：</span>
+                    <input type="text" value="${escapeHtml(state.placeMemos[k])}"
+                      placeholder="任意で入力（例：窓がわ前・黒板左 など）"
+                      oninput="updatePlaceMemo('${k}', this.value)"
+                      class="flex-1 bg-slate-950/90 border border-slate-700 focus:border-sky-400 rounded-lg px-2.5 py-1 text-xs font-bold text-white placeholder-slate-600 outline-none">
+                  </div>
+
+                  <!-- 提出された班の意見カード（クリックで大画面拡大発表） -->
+                  <div class="space-y-2 flex-1">
+                    ${groups.length === 0 ? `
+                      <div class="bg-slate-950/60 border border-dashed border-slate-700 rounded-xl p-3 text-xs font-bold text-slate-500 text-center">
+                        班が意見を提出すると、ここにリアルタイム表示されます
+                      </div>
+                    ` : groups.map(g => `
+                      <button type="button" onclick="openOpinionModal('${escapeHtml(g.id)}')"
+                        class="w-full text-left bg-slate-950 hover:bg-slate-800 border-2 border-emerald-500/60 hover:border-emerald-400 rounded-xl p-3 transition group">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                          <span class="text-xs font-black text-emerald-300">
+                            ${g.isTestSample ? '🧪 ' : '📩 '}${escapeHtml(g.groupName || `${o.code}・${g.groupNum || 1}班`)}
+                          </span>
+                          <span class="text-[11px] font-black text-amber-300 group-hover:underline">🔍 クリックで拡大発表</span>
+                        </div>
+                        <p class="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug">
+                          ① ${escapeHtml(g.reason1 || '')}
+                        </p>
+                        ${g.reason2 ? `<p class="text-xs font-bold text-slate-300 line-clamp-1 mt-0.5">② ${escapeHtml(g.reason2)}</p>` : ''}
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    /* --- SLIDE 8：どんでん返し②「1か月後の4通の本音レター（全滅）」 --- */
+    function renderSlide8() {
+      const openedAll = state.openedLetters.size === 4;
+      const order = ['A', 'B', 'D', 'C']; // 推奨順：最後にフェアトレードの案C
+
+      return `
+        <div class="slide-enter max-w-6xl mx-auto w-full space-y-5">
+          <div class="text-center space-y-1.5">
+            <span class="inline-block px-3.5 py-1 rounded-full bg-rose-600 text-white text-xs font-black font-en">
+              TWIST 02 • 1か月後の現実（全4通の本音レター）
+            </span>
+            <h2 class="text-2xl sm:text-4xl font-black text-white">
+              君たちの決断から1か月後… 現地と本社から手紙が届いた。
+            </h2>
+            <p class="text-xs sm:text-sm font-bold text-slate-300">
+              各封筒をクリックして開封しよう！（おすすめ順：▲A → ■B → ★D → 最後に前回習ったフェアトレード型の ●C）
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            ${order.map(k => {
+              const o = OPTIONS[k];
+              const lt = LETTERS[k];
+              const isOpen = state.openedLetters.has(k);
+              return `
+                <button type="button" onclick="openLetterModal('${k}')"
+                  class="envelope-card text-left rounded-3xl border-2 p-5 flex flex-col justify-between gap-4 shadow-xl ${isOpen ? 'bg-rose-950/50 border-rose-400' : `bg-slate-900 ${o.borderClass}`}">
+                  <div class="space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="px-2.5 py-0.5 rounded-lg text-xs font-black ${o.pillClass}">${o.title}</span>
+                      <span class="text-[11px] font-black ${isOpen ? 'text-rose-300' : 'text-amber-300'}">${isOpen ? '✓ 開封済み' : lt.orderHint}</span>
+                    </div>
+                    <div class="text-4xl py-2 text-center">${isOpen ? '📨' : '✉️'}</div>
+                    <div class="text-xs font-bold text-slate-300">${lt.envelopeSub}</div>
+                    ${isOpen ? `<div class="text-sm font-black text-rose-200 leading-snug">${lt.headline}</div>` : `<div class="text-sm font-black text-white">タップして1か月後の結果を開く →</div>`}
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          ${openedAll ? `
+            <div class="bg-gradient-to-r from-rose-950 via-slate-900 to-amber-950 border-2 border-amber-400 rounded-3xl p-5 sm:p-6 text-center space-y-2 slide-enter">
+              <div class="text-xs font-black text-amber-300 font-en">ALL 4 OPTIONS HIT A WALL</div>
+              <h3 class="text-xl sm:text-3xl font-black text-white">
+                えっ……4つとも全部うまくいかない？！
+              </h3>
+              <p class="text-sm sm:text-base font-bold text-slate-200 max-w-3xl mx-auto leading-relaxed">
+                撤退しても他国が買い、禁止すれば違法採掘に追い込まれ、寄付は誇りと打ち切りリスクがあり、値上げすれば自分たちが安い方を選んで支援が止まる……。<br>
+                <strong class="text-amber-300">「簡単に解ける正解がない」</strong>からこそ、この問題は今でも世界中で続いているんだ。
+              </p>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    /* --- SLIDE 9：第3幕・矢印が自分へ向く --- */
+    function renderSlide9() {
+      return `
+        <div class="slide-enter max-w-5xl mx-auto w-full space-y-6 text-center">
+          <span class="inline-block px-4 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-black font-en">
+            ACT 3 • PERSPECTIVE SHIFT
+          </span>
+          <h2 class="text-2xl sm:text-5xl font-black leading-tight text-white">
+            一番「安くて・最新で・長持ち」を<br>
+            求めていたのは、誰だっただろう？
+          </h2>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-left pt-2">
+            <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl p-5 space-y-2">
+              <div class="text-3xl">📱💻🎮</div>
+              <h3 class="text-base sm:text-lg font-black text-sky-300">私たちの毎日の暮らし</h3>
+              <p class="text-sm font-bold text-slate-300 leading-relaxed">
+                スマホ、PC、タブレット、ゲーム機器。安くて便利な新製品が当たり前に手に入る生活。
+              </p>
+            </div>
+            <div class="bg-slate-900 border-2 border-amber-400/70 rounded-2xl p-5 space-y-2">
+              <div class="text-3xl">🔗</div>
+              <h3 class="text-base sm:text-lg font-black text-amber-300">1本の線でつながっている</h3>
+              <p class="text-sm font-bold text-slate-300 leading-relaxed">
+                アフリカの課題は「遠い国のかわいそうな話」ではなく、私たちの買い物・使い方と直接つながっている。
+              </p>
+            </div>
+            <div class="bg-slate-900 border-2 border-rose-400/70 rounded-2xl p-5 space-y-2">
+              <div class="text-3xl">💭</div>
+              <h3 class="text-base sm:text-lg font-black text-rose-300">現地の人たちの気持ち</h3>
+              <p class="text-sm font-bold text-slate-300 leading-relaxed">
+                「ただかわいそうだから助けて」ではなく、安全に働き、誇りを持って子どもを学校へ通わせたいと願っている。
+              </p>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-700 rounded-2xl p-4 text-base sm:text-xl font-black text-emerald-300">
+            じゃあ、本当に打つ手はないの？ ── いや、アフリカと日本で新しい動きが始まっている！
+          </div>
+        </div>
+      `;
+    }
+
+    /* --- SLIDE 10：どんでん返し③（産業の多様化 ＋ 読売新聞記事「都市鉱山」） --- */
+    function renderSlide10() {
+      return `
+        <div class="slide-enter max-w-6xl mx-auto w-full space-y-5">
+          <div class="text-center">
+            <span class="inline-block px-3.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-xs font-black font-en mb-1">
+              TWIST 03 • 現地と日本、両側からの挑戦
+            </span>
+            <h2 class="text-2xl sm:text-4xl font-black text-white">
+              未来を変える2つのカギ：「産業の多様化」と「都市鉱山」
+            </h2>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- 左：アフリカ側の挑戦 -->
+            <div class="bg-slate-900 border-2 border-sky-500/70 rounded-3xl p-5 sm:p-6 space-y-4">
+              <div class="inline-block px-3 py-1 rounded-xl bg-sky-500 text-slate-950 text-xs font-black">
+                🌍 アフリカ側の挑戦（教科書キーワード）
+              </div>
+              <h3 class="text-xl sm:text-2xl font-black text-white">
+                モノカルチャー経済からの脱却：<br><span class="text-sky-400">【産業の多様化】</span>
+              </h3>
+              <ul class="space-y-3 text-sm sm:text-base font-bold text-slate-200 leading-relaxed">
+                <li>🏭 鉱石やカカオ豆を「原料のまま安く輸出」するのではなく、国内で加工する工場や新しい産業を育てる。</li>
+                <li>🛣️ 道路・電力などの社会基盤（インフラ）と、教育・技術者を増やすことで、外国の援助に頼らず自分たちで稼げる国づくりへ。</li>
+                <li>🤝 公正な取引（フェアトレード等）や安全な採掘環境を広げる国際協力も続いている。</li>
+              </ul>
+            </div>
+
+            <!-- 右：日本側の希望（読売新聞 2026年9月1日記事パネル＆東京2020実績） -->
+            <div class="bg-amber-50 text-slate-900 border-4 border-amber-400 rounded-3xl p-5 sm:p-6 space-y-3.5 shadow-2xl">
+              <div class="flex items-center justify-between border-b-2 border-slate-900 pb-2">
+                <span class="font-black text-sm sm:text-base tracking-wider">📰 読売新聞 記事紹介</span>
+                <span class="text-xs font-black text-slate-600">2026年9月1日 掲載</span>
+              </div>
+              <h3 class="text-lg sm:text-2xl font-black leading-snug text-slate-950">
+                「不用になったPC・スマホには金やレアメタルが眠る、活用したい」
+              </h3>
+              <p class="text-xs sm:text-sm font-bold text-slate-700 leading-relaxed">
+                使われなくなって家に眠っているPC・スマホ・小型家電を資源の宝庫に見立てた<strong class="text-rose-700 underline">【都市鉱山】</strong>の回収・リサイクルを進める環境省のモデル事業などが報じられている。
+              </p>
+
+              <div class="bg-white border-2 border-amber-300 rounded-2xl p-3.5 space-y-1.5 text-xs sm:text-sm font-bold text-slate-800">
+                <div class="text-emerald-700 font-black">🏅 実際に成功した日本の実例（東京2020大会メダル）</div>
+                <p class="leading-relaxed">
+                  全国から回収された携帯電話<strong>約621万台</strong>を含む小型家電<strong>約7万8,985トン</strong>から金属を取り出し、約5,000個のメダルすべてを製造！
+                </p>
+                <div class="text-[11px] text-slate-500">
+                  出典：環境省・東京2020組織委員会／国立研究開発法人物質・材料研究機構（NIMS 2008年推計：金・銀や一部レアメタルの国内蓄積量は世界有数の資源国規模）
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* --- SLIDE 11：最後の問い＆5分振り返りタイマー --- */
+    function renderSlide11() {
+      const kws = ['モノカルチャー経済', 'レアメタル（コバルト）', 'フェアトレード', '産業の多様化', '都市鉱山'];
+      return `
+        <div class="slide-enter max-w-5xl mx-auto w-full space-y-6">
+          <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 border-2 border-emerald-400 rounded-3xl p-6 sm:p-8 text-center space-y-4 shadow-2xl">
+            <span class="inline-block px-4 py-1 rounded-full bg-emerald-500 text-slate-950 text-xs font-black font-en">
+              FINAL QUESTION • 正解のない問い
+            </span>
+            <h2 class="text-2xl sm:text-4xl font-black leading-snug text-white">
+              正解のないこの課題に対して、<br>
+              スマホ・PC・タブレット・ゲーム機器を使う<br>
+              <span class="text-emerald-300">私たち一人ひとりは、これからどう向き合う？</span>
+            </h2>
+            <p class="text-xs sm:text-base font-bold text-slate-300 max-w-3xl mx-auto">
+              コンゴの現地の人たちの気持ちと、日本での自分たちの暮らし（長く使う・リサイクル・知ること・広めること等）の両方をふまえて、自分の言葉で書いてみよう。
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <!-- キーワード確認 -->
+            <div class="md:col-span-7 bg-slate-900 border border-slate-700 rounded-2xl p-4 space-y-2.5">
+              <div class="text-xs font-black text-sky-400">📚 今日の学習キーワード（振り返りに使ってみよう）</div>
+              <div class="flex flex-wrap gap-2">
+                ${kws.map(kw => `<span class="px-3 py-1 rounded-full bg-slate-800 border border-slate-600 text-xs sm:text-sm font-black text-amber-300">${kw}</span>`).join('')}
+              </div>
+            </div>
+
+            <!-- 振り返り5分タイマー -->
+            <div class="md:col-span-5 bg-slate-900 border-2 border-emerald-500/60 rounded-2xl p-4 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-black text-emerald-300">⏱️ 振り返りタイマー</div>
+                <div id="ref-timer-display" class="font-en text-3xl font-black text-white">${formatMMSS(state.refTimerRemaining)}</div>
+              </div>
+              <div class="flex gap-2">
+                <button type="button" onclick="toggleRefTimer()"
+                  class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black ${state.refTimerRunning ? 'bg-amber-400 text-slate-950' : 'bg-emerald-500 text-slate-950'}">
+                  ${state.refTimerRunning ? '⏸ 停止' : '▶ 開始'}
+                </button>
+                <button type="button" onclick="resetRefTimer()"
+                  class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-black text-white">
+                  ↺ 5分
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       7. SLIDE 7 タイマー・テストサンプル投稿・場所メモ・人数調整・拡大発表
+       ========================================================================== */
+    function setCustomTimerFromInputs() {
+      const mEl = document.getElementById('s7-min-in');
+      const sEl = document.getElementById('s7-sec-in');
+      const m = Math.max(0, Math.min(59, parseInt(mEl ? mEl.value : '5', 10) || 0));
+      const s = Math.max(0, Math.min(59, parseInt(sEl ? sEl.value : '0', 10) || 0));
+      state.timerMin = m;
+      state.timerSec = s;
+      stopSlide7Timer();
+      state.timerRemaining = m * 60 + s;
+      updateSlide7TimerText();
+    }
+
+    function nudgeTimer(deltaSec) {
+      state.timerRemaining = Math.max(0, state.timerRemaining + deltaSec);
+      state.timerMin = Math.floor(state.timerRemaining / 60);
+      state.timerSec = state.timerRemaining % 60;
+      const mEl = document.getElementById('s7-min-in');
+      const sEl = document.getElementById('s7-sec-in');
+      if (mEl) mEl.value = state.timerMin;
+      if (sEl) sEl.value = state.timerSec;
+      updateSlide7TimerText();
+    }
+
+    function updateSlide7TimerText() {
+      const el = document.getElementById('s7-timer-display');
+      if (el) {
+        el.textContent = formatMMSS(state.timerRemaining);
+        el.className = `font-en text-2xl sm:text-3xl font-black px-3 py-1 rounded-xl bg-slate-950 border-2 ${state.timerRemaining <= 30 ? 'border-rose-500 text-rose-400' : 'border-sky-500/70 text-emerald-400'}`;
+      }
+    }
+
+    function toggleSlide7Timer() {
+      if (state.timerRunning) {
+        stopSlide7Timer();
+        renderCurrentSlide();
+      } else {
+        if (state.timerRemaining <= 0) state.timerRemaining = Math.max(10, state.timerMin * 60 + state.timerSec);
+        state.timerRunning = true;
+        renderCurrentSlide();
+        state.timerInterval = setInterval(() => {
+          if (state.timerRemaining > 0) {
+            state.timerRemaining--;
+            updateSlide7TimerText();
+          } else {
+            stopSlide7Timer();
+            playSfx('chime');
+            showToast('⏰ タイマーが終了しました！');
+            renderCurrentSlide();
+          }
+        }, 1000);
+      }
+    }
+
+    function stopSlide7Timer() {
+      state.timerRunning = false;
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function resetSlide7Timer() {
+      stopSlide7Timer();
+      state.timerRemaining = state.timerMin * 60 + state.timerSec;
+      renderCurrentSlide();
+    }
+
+    function toggleRefTimer() {
+      if (state.refTimerRunning) {
+        state.refTimerRunning = false;
+        clearInterval(state.refTimerInterval);
+        renderCurrentSlide();
+      } else {
+        if (state.refTimerRemaining <= 0) state.refTimerRemaining = 300;
+        state.refTimerRunning = true;
+        renderCurrentSlide();
+        state.refTimerInterval = setInterval(() => {
+          if (state.refTimerRemaining > 0) {
+            state.refTimerRemaining--;
+            const el = document.getElementById('ref-timer-display');
+            if (el) el.textContent = formatMMSS(state.refTimerRemaining);
+          } else {
+            state.refTimerRunning = false;
+            clearInterval(state.refTimerInterval);
+            playSfx('chime');
+            showToast('⏰ 振り返りタイム終了！');
+            renderCurrentSlide();
+          }
+        }, 1000);
+      }
+    }
+
+    function resetRefTimer() {
+      state.refTimerRunning = false;
+      clearInterval(state.refTimerInterval);
+      state.refTimerRemaining = 300;
+      renderCurrentSlide();
+    }
+
+    function changeRoomCode(val) {
+      const code = (val || '').trim() || '2026';
+      state.roomCode = code;
+      updateHeaderSyncPill();
+      renderCurrentSlide();
+      showToast(`クラスコードを「${code}」に切り替えました`);
+    }
+
+    function adjustManualCount(k, delta) {
+      state.manualCounts[k] = (state.manualCounts[k] || 0) + delta;
+      renderCurrentSlide();
+    }
+
+    function updatePlaceMemo(k, val) {
+      state.placeMemos[k] = val;
+    }
+
+    /* テスト用サンプル投稿＆消去（本番データには影響させない） */
+    function injectTestSamples() {
+      playSfx('chime');
+      clearTestSamples(true);
+      const code = state.roomCode;
+      const sampleDistribution = { A: 3, B: 4, C: 7, D: 4 };
+      let seq = 1;
+      ['A', 'B', 'C', 'D'].forEach(k => {
+        for (let i = 0; i < sampleDistribution[k]; i++) {
+          state.liveMembers.push({
+            id: `sample_m_${seq++}`,
+            roomCode: code,
+            studentName: `テスト生徒${seq}`,
+            selectedKey: k,
+            groupNum: i < 4 ? 1 : 2,
+            isTestSample: true
+          });
+        }
+      });
+
+      const sampleGroups = [
+        {
+          id: `sample_g_A_1`, roomCode: code, optionKey: 'A', groupNum: 1,
+          groupName: '案A・1班（テスト）',
+          reason1: '危険な現場や子ども労働に関わっている鉱物を使い続けるのは良くないので、まずはきっぱり使用をやめるべきだから。',
+          reason2: '会社としての厳しい姿勢を見せることで、問題を世界中に知らせられると思ったから。',
+          submitted: true, lastEditor: 'サンプル班長', isTestSample: true
+        },
+        {
+          id: `sample_g_B_1`, roomCode: code, optionKey: 'B', groupNum: 1,
+          groupName: '案B・1班（テスト）',
+          reason1: '子どもが命の危険がある鉱山で働くこと自体を、一番早く確実に止められるのは法律による禁止だと思ったから。',
+          reason2: '子どもたちは本来、安全な場所で学校に通う権利があるから。',
+          submitted: true, lastEditor: 'サンプル班長', isTestSample: true
+        },
+        {
+          id: `sample_g_C_1`, roomCode: code, optionKey: 'C', groupNum: 1,
+          groupName: '案C・1班（テスト）',
+          reason1: '前回学んだフェアトレードのように、適正な価格を払うことで現地の安全と適正な賃金を両立できると思ったから。',
+          reason2: '学校づくりにもお金を使えば、子どもたちが将来別の仕事を選べるようになるから。',
+          submitted: true, lastEditor: 'サンプル班長', isTestSample: true
+        },
+        {
+          id: `sample_g_C_2`, roomCode: code, optionKey: 'C', groupNum: 2,
+          groupName: '案C・2班（テスト）',
+          reason1: '撤退するよりも、コンゴの人たちと正しい取引を続けた方が現地のためになると思ったから。',
+          reason2: '買う側の私たちも、少し負担を分かち合う責任があると考えたから。',
+          submitted: true, lastEditor: 'サンプル班長', isTestSample: true
+        },
+        {
+          id: `sample_g_D_1`, roomCode: code, optionKey: 'D', groupNum: 1,
+          groupName: '案D・1班（テスト）',
+          reason1: '端末の値段が1万5,000円も上がると家計が大変なので、買いやすい値段を守りながら会社が寄付で助けるのが現実的だから。',
+          reason2: '食料やお金を直接届ければ、今すぐ困っている家族を助けられるから。',
+          submitted: true, lastEditor: 'サンプル班長', isTestSample: true
+        }
+      ];
+
+      state.liveGroups.push(...sampleGroups);
+      renderCurrentSlide();
+      showToast('🧪 テスト用サンプル（5班・計18人分）を投入しました！カードをクリックして拡大表示を試せます');
+    }
+
+    function clearTestSamples(silent = false) {
+      state.liveMembers = state.liveMembers.filter(m => !m.isTestSample);
+      state.liveGroups = state.liveGroups.filter(g => !g.isTestSample);
+      if (!silent) {
+        renderCurrentSlide();
+        showToast('🧹 テスト用サンプルデータのみ消去しました');
+      }
+    }
+
+    function openOpinionModal(groupId) {
+      const g = state.liveGroups.find(x => x.id === groupId);
+      if (!g) return;
+      const o = OPTIONS[g.optionKey];
+      if (!o) return;
+      playSfx('click');
+
+      const badge = document.getElementById('om-badge');
+      badge.className = `px-4 py-1.5 rounded-2xl text-base sm:text-xl font-black ${o.pillClass}`;
+      badge.textContent = o.title;
+
+      document.getElementById('om-group-name').textContent = g.groupName || `${o.code}・${g.groupNum || 1}班`;
+      document.getElementById('om-short').textContent = o.short;
+
+      const reasons = [];
+      if ((g.reason1 || '').trim()) reasons.push(g.reason1.trim());
+      if ((g.reason2 || '').trim()) reasons.push(g.reason2.trim());
+
+      document.getElementById('om-reasons').innerHTML = reasons.map((txt, idx) => `
+        <div class="flex items-start gap-3">
+          <span class="mt-1 px-2.5 py-0.5 rounded-xl bg-emerald-500 text-slate-950 text-lg sm:text-2xl font-black shrink-0">${idx + 1}</span>
+          <p class="whitespace-pre-wrap break-words">${escapeHtml(txt)}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('om-meta').textContent = g.lastEditor ? `提出・更新：${g.lastEditor}` : '';
+      document.getElementById('opinion-modal').classList.remove('hidden');
+    }
+
+    function closeOpinionModal() {
+      document.getElementById('opinion-modal').classList.add('hidden');
+    }
+
+    /* ==========================================================================
+       8. 本音レター開封モーダル・写真モーダル・教員カンペ
+       ========================================================================== */
+    function openLetterModal(key) {
+      const o = OPTIONS[key];
+      const lt = LETTERS[key];
+      if (!o || !lt) return;
+
+      playSfx('shock');
+      state.openedLetters.add(key);
+
+      const tag = document.getElementById('lm-tag');
+      tag.className = `inline-block px-3 py-1 rounded-full text-xs font-black mb-2 ${o.pillClass}`;
+      tag.textContent = `${o.title} を選んだ1か月後…`;
+
+      document.getElementById('lm-headline').textContent = lt.headline;
+      document.getElementById('lm-sender').textContent = lt.sender;
+      document.getElementById('lm-body').innerHTML = lt.paragraphs.map(p => `<p>${escapeHtml(p)}</p>`).join('');
+      document.getElementById('lm-reality').textContent = lt.reality;
+
+      document.getElementById('letter-modal').classList.remove('hidden');
+      if (state.currentSlide === 8) renderCurrentSlide();
+    }
+
+    function closeLetterModal() {
+      document.getElementById('letter-modal').classList.add('hidden');
+    }
+
+    function openPhotoModal(key) {
+      const p = PHOTOS[key];
+      if (!p) return;
+      playSfx('click');
+      state.activePhotoKey = key;
+
+      document.getElementById('pm-badge').textContent = p.badge;
+      document.getElementById('pm-title').textContent = p.title;
+      document.getElementById('pm-caption').textContent = p.caption;
+      document.getElementById('pm-credit').textContent = p.credit;
+
+      const wrap = document.getElementById('pm-media-wrap');
+      const customUrl = state.customPhotos[key];
+      if (customUrl) {
+        wrap.innerHTML = `<img src="${customUrl}" alt="${escapeHtml(p.title)}" class="max-h-[58vh] w-auto rounded-xl object-contain">`;
+      } else {
+        wrap.innerHTML = `
+          <img src="${p.url}" alt="${escapeHtml(p.title)}"
+            onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+            class="max-h-[58vh] w-auto rounded-xl object-contain">
+          <div class="hidden w-full flex justify-center">${p.fallbackSvg}</div>
+        `;
+      }
+
+      document.getElementById('photo-modal').classList.remove('hidden');
+    }
+
+    function handleCustomPhotoUpload(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file || !state.activePhotoKey) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        state.customPhotos[state.activePhotoKey] = e.target.result;
+        openPhotoModal(state.activePhotoKey);
+        showToast('写真を差し替えました！');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function closePhotoModal() {
+      document.getElementById('photo-modal').classList.add('hidden');
+    }
+
+    function toggleTeacherGuide() {
+      state.guideOpen = !state.guideOpen;
+      document.getElementById('guide-drawer').classList.toggle('hidden', !state.guideOpen);
+      if (state.guideOpen) renderTeacherGuide();
+    }
+
+    function renderTeacherGuide() {
+      const g = TEACHER_GUIDES[state.currentSlide];
+      if (!g) return;
+      const el = document.getElementById('guide-content');
+      if (!el) return;
+      el.innerHTML = `
+        <div class="flex items-center justify-between text-xs font-black">
+          <span class="text-emerald-400">${g.act}</span>
+          <span class="px-2 py-0.5 rounded bg-slate-800 text-sky-300">目安 ${g.time}</span>
+        </div>
+        <p class="text-slate-200 font-bold">${g.tip}</p>
+        <div class="bg-sky-950/70 border border-sky-500/60 rounded-xl p-2.5 text-sky-200 font-black">
+          💬 ${g.q}
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       9. グローバル関数公開＆確実な初期化
+       ========================================================================== */
+    Object.assign(window, {
+      goSlide, prevSlide, nextSlide, toggleSfx, toggleTeacherGuide,
+      openSyncConfigModal, closeSyncConfigModal, saveSyncConfigFromModal, clearSavedSyncConfig,
+      pickVote, triggerDarkLeak, finishDarkLeakNow, revealMono,
+      setCustomTimerFromInputs, nudgeTimer, toggleSlide7Timer, resetSlide7Timer,
+      toggleRefTimer, resetRefTimer, changeRoomCode, adjustManualCount, updatePlaceMemo,
+      injectTestSamples, clearTestSamples, openOpinionModal, closeOpinionModal,
+      openLetterModal, closeLetterModal, openPhotoModal, handleCustomPhotoUpload, closePhotoModal
+    });
+
+    let presInitialized = false;
+    function bootPresentation() {
+      if (presInitialized) return;
+      presInitialized = true;
+      goSlide(1);
+      initRealtimeReceiver();
+
+      window.addEventListener('keydown', (e) => {
+        const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea') return;
+        if (e.key === 'ArrowRight') nextSlide();
+        else if (e.key === 'ArrowLeft') prevSlide();
+        else if (e.key === 'Escape') {
+          closePhotoModal();
+          closeOpinionModal();
+          closeLetterModal();
+        }
+      });
+    }
+
+    if (document.readyState !== 'loading') {
+      bootPresentation();
+    } else {
+      document.addEventListener('DOMContentLoaded', bootPresentation);
+      window.addEventListener('load', bootPresentation);
+    }
+  </script>
+</body>
+</html>
