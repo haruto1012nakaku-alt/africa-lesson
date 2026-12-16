@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>裏切りの次世代タブレット＆スマホ開発会議（投影用スライド）</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@700;800;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
@@ -76,6 +77,10 @@
       </div>
 
       <div class="flex items-center gap-2">
+        <button id="btn-export-pptx" type="button" onclick="exportToPowerPoint()"
+          class="px-3 py-1.5 rounded-xl text-xs font-black border transition bg-orange-100 hover:bg-orange-200 border-orange-400 text-orange-900">
+          📥 PPTX保存
+        </button>
         <button id="btn-sync-config" type="button" onclick="openSyncConfigModal()"
           class="px-3 py-1.5 rounded-xl text-xs font-black border transition bg-sky-100 hover:bg-sky-200 border-sky-400 text-sky-900">
           ⚙️ 接続設定
@@ -260,41 +265,59 @@
   </aside>
 
   <!-- ======================================================================
-       本番用 クラウド接続設定モーダル（Firebase設定）
+       本番用 Firebase接続設定モーダル
        ====================================================================== -->
   <div id="sync-config-modal" class="hidden fixed inset-0 z-[75] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeSyncConfigModal()">
-    <div class="bg-slate-900 border-2 border-sky-400 rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl text-white space-y-4">
-      <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+    <div class="bg-slate-900 border-2 border-sky-400 rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl text-white space-y-4">
+      <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-3">
         <div>
-          <div class="text-xs font-black font-en text-sky-400">CLOUD SYNC SETUP • 本番教室モード</div>
-          <h3 class="text-lg sm:text-xl font-black mt-0.5">⚙️ 複数端末リアルタイム接続設定（Firebase）</h3>
+          <div class="text-xs font-black font-en text-sky-400">FIREBASE SYNC SETUP</div>
+          <h3 class="text-base sm:text-lg font-black text-white mt-0.5">⚙️ リアルタイム同期 接続設定</h3>
         </div>
-        <button type="button" onclick="closeSyncConfigModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-black text-white">✕ とじる</button>
+        <button type="button" onclick="closeSyncConfigModal()" class="px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-black text-white">✕</button>
       </div>
 
-      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 text-xs text-slate-300 space-y-1.5 leading-relaxed">
-        <div class="font-black text-emerald-400">📌 教室の30台以上の端末とつなぐ手順（無料枠でOK）</div>
-        <p>1. Firebaseコンソールで新規プロジェクトを作成し、<strong>「Firestore Database」</strong>と<strong>「Authentication（匿名ログイン）」</strong>を有効化します。</p>
-        <p>2. ウェブアプリを追加して表示される <code class="text-sky-300">firebaseConfig</code>（<code class="text-sky-300">{ "apiKey": "...", ... }</code>）を下に貼り付けて保存するか、HTML内の <code class="text-amber-300">MANUAL_FIREBASE_CONFIG</code> に直接書き込んで生徒へ配布してください。</p>
-      </div>
+      <p class="text-xs text-slate-400 font-bold leading-relaxed">
+        Firebaseコンソールからコピーした <code class="text-amber-300">firebaseConfig</code> の <code class="text-amber-300">{ ... }</code> 部分を貼り付けて「保存して接続」を押してください。
+      </p>
 
-      <div class="space-y-2">
-        <label for="sync-config-input" class="block text-xs font-black text-sky-300">Firebase設定（JSON形式・JSオブジェクト形式どちらでも貼付OK）</label>
-        <textarea id="sync-config-input" rows="7"
-          placeholder='{&#10;  "apiKey": "AIza...",&#10;  "authDomain": "xxx.firebaseapp.com",&#10;  "projectId": "xxx",&#10;  "appId": "1:..."&#10;}'
-          class="w-full bg-slate-950 border-2 border-slate-700 focus:border-sky-400 rounded-xl p-3 text-xs font-mono text-sky-100 outline-none"></textarea>
-      </div>
+      <textarea id="sync-config-input" rows="7"
+        placeholder='{ "apiKey": "AIza...", "projectId": "xxx", ... }'
+        class="w-full bg-slate-950 border-2 border-slate-700 focus:border-sky-400 rounded-xl p-3 text-xs font-mono text-sky-100 outline-none"></textarea>
 
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
-        <button type="button" onclick="clearSavedSyncConfig()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-900 border border-slate-700 text-xs font-black text-rose-200">
-          🗑️ 保存設定を消去
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <button type="button" onclick="clearSavedSyncConfig()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-900 text-xs font-black text-rose-200">
+          🗑️ 設定消去
         </button>
         <div class="flex gap-2">
           <button type="button" onclick="closeSyncConfigModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-black text-white">キャンセル</button>
-          <button type="button" onclick="saveSyncConfigFromModal()" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-black shadow">
-            💾 保存してオンライン接続
+          <button type="button" onclick="saveSyncConfigFromModal()" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-black">
+            💾 保存して接続
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       クラス全員の意見 一括リセット確認モーダル（confirm()不使用）
+       ====================================================================== -->
+  <div id="reset-all-modal" class="hidden fixed inset-0 z-[75] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeResetAllModal()">
+    <div class="bg-slate-900 border-2 border-rose-500 rounded-3xl max-w-md w-full p-6 shadow-2xl text-white space-y-4">
+      <div class="space-y-1.5">
+        <span class="inline-block px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-black">RESET ALL DATA</span>
+        <h3 class="text-lg font-black">クラス全員の意見をリセットしますか？</h3>
+      </div>
+      <p class="text-sm text-slate-300 font-bold leading-relaxed">
+        現在のクラスコード（<span id="reset-modal-room-code" class="text-amber-300 font-en"></span>）に提出された<strong>全生徒の選択・個人理由・班のまとめ意見</strong>をすべて消去し、生徒端末も初期状態に戻します。
+      </p>
+      <div class="flex justify-end gap-2.5 pt-2">
+        <button type="button" onclick="closeResetAllModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold text-white">
+          キャンセル
+        </button>
+        <button id="btn-exec-reset-all" type="button" onclick="executeResetAllClassOpinions()" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-sm font-black text-white shadow">
+          🗑️ 全員の意見をリセット
+        </button>
       </div>
     </div>
   </div>
@@ -323,6 +346,7 @@
     //   messagingSenderId: "123456789",
     //   appId: "1:123456789:web:abcdef"
     // };
+    const DEFAULT_LOGIN_CODE = "2026"; // 生徒が入室するために入力する初期ログインコード
     const SYNC_STORAGE_KEY = 'africa_meeting_firebase_config_v1';
 
     /* ==========================================================================
@@ -502,7 +526,7 @@
       8: { time: '24〜31分', act: 'どんでん返し②：4通の本音レター', tip: '【重要】開封順は A → B → D → 最後に前回既習フェアトレードの壁を突く C の順が最も心が揺さぶられます！', q: '「1か月後、君たちの決断に対して現地と本社から手紙が届いたよ……全部ダメ？！どうすればいいんだ！？」' },
       9: { time: '31〜33分', act: '第3幕：矢印が自分へ', tip: '誰か特定の悪者探しにせず、「安くて最新を求める私たち自身の生活」と直結していることに静かに気づかせます。', q: '「案Cが売れなかったのは、誰が安い方を選んだからだろう？」' },
       10: { time: '33〜36分', act: 'どんでん返し③：産業の多様化＆都市鉱山', tip: '絶望で終わらせず、現地側の「産業の多様化」と日本側の読売新聞記事「都市鉱山（東京2020メダル等）」で希望と行動のヒントを提示します。', q: '「実はみんなの家や学校の引き出しにも、レアメタルが眠っているって知ってた？」' },
-      11: { time: '36〜40分', act: 'まとめ：正解のない問いへ', tip: '5分タイマーを回して振り返りを記入。道徳的視点（現地の人の気持ち）＋地理的視点（モノカルチャー・産業の多様化・都市鉱山）を自分の言葉でまとめます。', q: '「正解がないこの問題に、機器を使う私たち一人ひとりはこれからどう向き合う？」' }
+      11: { time: '36〜40分', act: 'まとめ：正解のない問いへ', tip: '振り返りタイマーを残り時間に合わせて設定して記入。道徳的視点（現地の人の気持ち）＋地理的視点（モノカルチャー・産業の多様化・都市鉱山）を自分の言葉でまとめます。', q: '「正解がないこの問題に、機器を使う私たち一人ひとりはこれからどう向き合う？」' }
     };
 
     /* ==========================================================================
@@ -520,6 +544,7 @@
       monoRevealed: false,
       // SLIDE 7 の設定・リアルタイム受信データ・タイマー
       roomCode: '2026',
+      loginCode: DEFAULT_LOGIN_CODE,
       syncMode: 'local', // 'cloud' | 'local'
       placeMemos: { A: '', B: '', C: '', D: '' },
       manualCounts: { A: 0, B: 0, C: 0, D: 0 },
@@ -531,7 +556,9 @@
       timerRemaining: 300,
       timerRunning: false,
       timerInterval: null,
-      // SLIDE 11 振り返りタイマー
+      // SLIDE 11 振り返りタイマー（自由設定）
+      refTimerMin: 5,
+      refTimerSec: 0,
       refTimerRemaining: 300,
       refTimerRunning: false,
       refTimerInterval: null,
@@ -632,9 +659,13 @@
     let db = null;
     let auth = null;
     let currentUser = null;
+    let fsDocPres = null;
+    let fsSetDocPres = null;
+    let fsDeleteDocPres = null;
     let localChannel = null;
     let unsubMembersPres = null;
     let unsubGroupsPres = null;
+    let unsubSettingsPres = null;
 
     function parseLooseFirebaseConfig(raw) {
       if (!raw) return null;
@@ -644,7 +675,6 @@
       try {
         return JSON.parse(text);
       } catch (e) {
-        // FirebaseコンソールからそのままコピーしたJSオブジェクト形式にも対応
         try {
           const match = text.match(/\{[\s\S]*\}/);
           if (!match) return null;
@@ -708,6 +738,7 @@
       try { localStorage.removeItem(SYNC_STORAGE_KEY); } catch (e) {}
       if (unsubMembersPres) { try { unsubMembersPres(); } catch (e) {} unsubMembersPres = null; }
       if (unsubGroupsPres) { try { unsubGroupsPres(); } catch (e) {} unsubGroupsPres = null; }
+      if (unsubSettingsPres) { try { unsubSettingsPres(); } catch (e) {} unsubSettingsPres = null; }
       state.syncMode = 'local';
       updateHeaderSyncPill();
       closeSyncConfigModal();
@@ -748,7 +779,6 @@
     }
 
     async function initRealtimeReceiver() {
-      // 同一ブラウザ内タブ間リアルタイム連携（BroadcastChannel）
       try {
         if ('BroadcastChannel' in window && !localChannel) {
           localChannel = new BroadcastChannel('africa_emergency_meeting_sync_v1');
@@ -774,12 +804,17 @@
       try {
         if (unsubMembersPres) { try { unsubMembersPres(); } catch (e) {} unsubMembersPres = null; }
         if (unsubGroupsPres) { try { unsubGroupsPres(); } catch (e) {} unsubGroupsPres = null; }
+        if (unsubSettingsPres) { try { unsubSettingsPres(); } catch (e) {} unsubSettingsPres = null; }
 
         const [appMod, authMod, fsMod] = await Promise.all([
           import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
           import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
           import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
         ]);
+        fsDocPres = fsMod.doc;
+        fsSetDocPres = fsMod.setDoc;
+        fsDeleteDocPres = fsMod.deleteDoc;
+
         const appName = `pres_${firebaseConfig.projectId}`;
         const existingApps = typeof appMod.getApps === 'function' ? appMod.getApps() : [];
         const existing = existingApps.find(a => a.name === appName);
@@ -803,6 +838,23 @@
           state.syncMode = 'cloud';
           updateHeaderSyncPill();
           showToast('🟢 オンライン同期に接続しました！');
+
+          const settingsCol = fsMod.collection(db, 'artifacts', appId, 'public', 'data', 'meeting_settings');
+          unsubSettingsPres = fsMod.onSnapshot(
+            settingsCol,
+            (snap) => {
+              snap.forEach(d => {
+                if (d.id === 'room_config') {
+                  const cfg = d.data() || {};
+                  if (cfg.loginCode) {
+                    state.loginCode = String(cfg.loginCode);
+                    if (state.currentSlide === 7) renderCurrentSlide();
+                  }
+                }
+              });
+            },
+            () => {}
+          );
 
           const membersCol = fsMod.collection(db, 'artifacts', appId, 'public', 'data', 'meeting_members');
           unsubMembersPres = fsMod.onSnapshot(
@@ -886,7 +938,6 @@
       document.getElementById('btn-prev').disabled = n <= 1;
       document.getElementById('btn-next').disabled = n >= TOTAL_SLIDES;
 
-      // ドットナビ描画
       document.getElementById('slide-dots').innerHTML = Array.from({ length: TOTAL_SLIDES }, (_, i) => {
         const num = i + 1;
         const active = num === n;
@@ -1402,23 +1453,44 @@
                 <span class="text-xs font-bold text-slate-400">秒</span>
               </div>
 
-              <button type="button" onclick="nudgeTimer(-60)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black text-slate-200">-1分</button>
-              <button type="button" onclick="nudgeTimer(60)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black text-slate-200">+1分</button>
               <button type="button" onclick="toggleSlide7Timer()"
-                class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black ${state.timerRunning ? 'bg-amber-400 text-slate-950' : 'bg-emerald-500 text-slate-950'}">
-                ${state.timerRunning ? '⏸ 一時停止' : '▶ スタート'}
+                class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black transition ${state.timerRunning ? 'bg-amber-400 text-slate-950' : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'}">
+                ${state.timerRunning ? '⏸ 停止' : '▶ 開始'}
               </button>
-              <button type="button" onclick="resetSlide7Timer()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-black text-slate-200">↺ リセット</button>
+              <button type="button" onclick="resetSlide7Timer()"
+                class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-black text-white transition">
+                ↺ リセット
+              </button>
+              <button type="button" onclick="nudgeTimer(-30)"
+                class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-slate-200 transition">
+                -30秒
+              </button>
+              <button type="button" onclick="nudgeTimer(30)"
+                class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-slate-200 transition">
+                +30秒
+              </button>
             </div>
 
-            <!-- 右側：クラスコード＆テストサンプル投稿/消去 -->
+            <!-- 右側：クラスコード＆ログインコード＆リセット＆テストサンプル -->
             <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1.5 bg-slate-950 border border-amber-500/70 rounded-xl px-2.5 py-1" title="生徒が入室する際に入力するログインコード">
+                <span class="text-[11px] font-black text-amber-300">🔐 生徒ログイン</span>
+                <input id="s7-login-code-in" type="text" maxlength="12" value="${escapeHtml(state.loginCode)}"
+                  onchange="updateTeacherLoginCode(this.value)"
+                  class="w-20 bg-transparent font-en text-xs font-black text-white text-center outline-none">
+              </div>
+
               <div class="flex items-center gap-1.5 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1">
                 <span class="text-[11px] font-black text-sky-400">📡 コード</span>
                 <input type="text" maxlength="8" value="${escapeHtml(state.roomCode)}"
                   onchange="changeRoomCode(this.value)"
                   class="w-16 bg-transparent font-en text-xs font-black text-white text-center outline-none">
               </div>
+
+              <button type="button" onclick="openResetAllModal()"
+                class="px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-white text-xs font-black shadow transition">
+                🗑️ 全員リセット
+              </button>
 
               <button type="button" onclick="injectTestSamples()"
                 class="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-black shadow transition">
@@ -1497,7 +1569,7 @@
     /* --- SLIDE 8：どんでん返し②「1か月後の4通の本音レター（全滅）」 --- */
     function renderSlide8() {
       const openedAll = state.openedLetters.size === 4;
-      const order = ['A', 'B', 'D', 'C']; // 推奨順：最後にフェアトレードの案C
+      const order = ['A', 'B', 'D', 'C'];
 
       return `
         <div class="slide-enter max-w-6xl mx-auto w-full space-y-5">
@@ -1651,7 +1723,7 @@
       `;
     }
 
-    /* --- SLIDE 11：最後の問い＆5分振り返りタイマー --- */
+    /* --- SLIDE 11：最後の問い＆自由設定振り返りタイマー --- */
     function renderSlide11() {
       const kws = ['モノカルチャー経済', 'レアメタル（コバルト）', 'フェアトレード', '産業の多様化', '都市鉱山'];
       return `
@@ -1670,30 +1742,63 @@
             </p>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             <!-- キーワード確認 -->
-            <div class="md:col-span-7 bg-slate-900 border border-slate-700 rounded-2xl p-4 space-y-2.5">
+            <div class="lg:col-span-5 bg-slate-900 border border-slate-700 rounded-2xl p-4 space-y-2.5 flex flex-col justify-center">
               <div class="text-xs font-black text-sky-400">📚 今日の学習キーワード（振り返りに使ってみよう）</div>
               <div class="flex flex-wrap gap-2">
                 ${kws.map(kw => `<span class="px-3 py-1 rounded-full bg-slate-800 border border-slate-600 text-xs sm:text-sm font-black text-amber-300">${kw}</span>`).join('')}
               </div>
             </div>
 
-            <!-- 振り返り5分タイマー -->
-            <div class="md:col-span-5 bg-slate-900 border-2 border-emerald-500/60 rounded-2xl p-4 flex items-center justify-between gap-3">
-              <div>
-                <div class="text-xs font-black text-emerald-300">⏱️ 振り返りタイマー</div>
-                <div id="ref-timer-display" class="font-en text-3xl font-black text-white">${formatMMSS(state.refTimerRemaining)}</div>
+            <!-- 振り返りタイマー（分・秒 自由設定＋増減ボタン） -->
+            <div class="lg:col-span-7 bg-slate-900 border-2 border-emerald-500/60 rounded-2xl p-4 flex flex-col gap-3 justify-center">
+              <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-sm font-black text-emerald-300">⏱️ 振り返りタイマー</span>
+                  <span id="ref-timer-display" class="font-en text-2xl sm:text-3xl font-black px-3 py-1 rounded-xl bg-slate-950 border-2 ${state.refTimerRemaining <= 30 ? 'border-rose-500 text-rose-400' : 'border-emerald-500/70 text-emerald-400'}">
+                    ${formatMMSS(state.refTimerRemaining)}
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1">
+                  <input id="ref-min-in" type="number" min="0" max="59" value="${state.refTimerMin}"
+                    onchange="setCustomRefTimerFromInputs()"
+                    class="w-11 bg-transparent text-center font-en text-sm font-black text-white outline-none" aria-label="振り返りタイマー分">
+                  <span class="text-xs font-bold text-slate-400">分</span>
+                  <input id="ref-sec-in" type="number" min="0" max="59" value="${state.refTimerSec}"
+                    onchange="setCustomRefTimerFromInputs()"
+                    class="w-11 bg-transparent text-center font-en text-sm font-black text-white outline-none" aria-label="振り返りタイマー秒">
+                  <span class="text-xs font-bold text-slate-400">秒</span>
+                </div>
               </div>
-              <div class="flex gap-2">
-                <button type="button" onclick="toggleRefTimer()"
-                  class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black ${state.refTimerRunning ? 'bg-amber-400 text-slate-950' : 'bg-emerald-500 text-slate-950'}">
-                  ${state.refTimerRunning ? '⏸ 停止' : '▶ 開始'}
-                </button>
-                <button type="button" onclick="resetRefTimer()"
-                  class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-black text-white">
-                  ↺ 5分
-                </button>
+
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="nudgeRefTimer(-30)"
+                    class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-slate-200 transition">
+                    -30秒
+                  </button>
+                  <button type="button" onclick="nudgeRefTimer(30)"
+                    class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-slate-200 transition">
+                    +30秒
+                  </button>
+                  <button type="button" onclick="nudgeRefTimer(60)"
+                    class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-slate-200 transition">
+                    +1分
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="toggleRefTimer()"
+                    class="px-4 py-1.5 rounded-xl text-xs sm:text-sm font-black transition ${state.refTimerRunning ? 'bg-amber-400 text-slate-950' : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'}">
+                    ${state.refTimerRunning ? '⏸ 停止' : '▶ 開始'}
+                  </button>
+                  <button type="button" onclick="resetRefTimer()"
+                    class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-black text-white transition">
+                    ↺ リセット
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1702,7 +1807,7 @@
     }
 
     /* ==========================================================================
-       7. SLIDE 7 タイマー・テストサンプル投稿・場所メモ・人数調整・拡大発表
+       7. SLIDE 7・SLIDE 11 タイマー、テストサンプル投稿、場所メモ、人数調整、拡大発表
        ========================================================================== */
     function setCustomTimerFromInputs() {
       const mEl = document.getElementById('s7-min-in');
@@ -1771,23 +1876,62 @@
       renderCurrentSlide();
     }
 
+    /* --- SLIDE 11 振り返りタイマー（自由設定対応） --- */
+    function setCustomRefTimerFromInputs() {
+      const mEl = document.getElementById('ref-min-in');
+      const sEl = document.getElementById('ref-sec-in');
+      const m = Math.max(0, Math.min(59, parseInt(mEl ? mEl.value : '5', 10) || 0));
+      const s = Math.max(0, Math.min(59, parseInt(sEl ? sEl.value : '0', 10) || 0));
+      state.refTimerMin = m;
+      state.refTimerSec = s;
+      stopRefTimer();
+      state.refTimerRemaining = m * 60 + s;
+      updateRefTimerText();
+    }
+
+    function nudgeRefTimer(deltaSec) {
+      state.refTimerRemaining = Math.max(0, state.refTimerRemaining + deltaSec);
+      state.refTimerMin = Math.floor(state.refTimerRemaining / 60);
+      state.refTimerSec = state.refTimerRemaining % 60;
+      const mEl = document.getElementById('ref-min-in');
+      const sEl = document.getElementById('ref-sec-in');
+      if (mEl) mEl.value = state.refTimerMin;
+      if (sEl) sEl.value = state.refTimerSec;
+      updateRefTimerText();
+    }
+
+    function updateRefTimerText() {
+      const el = document.getElementById('ref-timer-display');
+      if (el) {
+        el.textContent = formatMMSS(state.refTimerRemaining);
+        el.className = `font-en text-2xl sm:text-3xl font-black px-3 py-1 rounded-xl bg-slate-950 border-2 ${state.refTimerRemaining <= 30 ? 'border-rose-500 text-rose-400' : 'border-emerald-500/70 text-emerald-400'}`;
+      }
+    }
+
+    function stopRefTimer() {
+      state.refTimerRunning = false;
+      if (state.refTimerInterval) {
+        clearInterval(state.refTimerInterval);
+        state.refTimerInterval = null;
+      }
+    }
+
     function toggleRefTimer() {
       if (state.refTimerRunning) {
-        state.refTimerRunning = false;
-        clearInterval(state.refTimerInterval);
+        stopRefTimer();
         renderCurrentSlide();
       } else {
-        if (state.refTimerRemaining <= 0) state.refTimerRemaining = 300;
+        if (state.refTimerRemaining <= 0) {
+          state.refTimerRemaining = Math.max(10, state.refTimerMin * 60 + state.refTimerSec);
+        }
         state.refTimerRunning = true;
         renderCurrentSlide();
         state.refTimerInterval = setInterval(() => {
           if (state.refTimerRemaining > 0) {
             state.refTimerRemaining--;
-            const el = document.getElementById('ref-timer-display');
-            if (el) el.textContent = formatMMSS(state.refTimerRemaining);
+            updateRefTimerText();
           } else {
-            state.refTimerRunning = false;
-            clearInterval(state.refTimerInterval);
+            stopRefTimer();
             playSfx('chime');
             showToast('⏰ 振り返りタイム終了！');
             renderCurrentSlide();
@@ -1797,9 +1941,8 @@
     }
 
     function resetRefTimer() {
-      state.refTimerRunning = false;
-      clearInterval(state.refTimerInterval);
-      state.refTimerRemaining = 300;
+      stopRefTimer();
+      state.refTimerRemaining = state.refTimerMin * 60 + state.refTimerSec;
       renderCurrentSlide();
     }
 
@@ -1807,88 +1950,317 @@
       const code = (val || '').trim() || '2026';
       state.roomCode = code;
       updateHeaderSyncPill();
+      pushTeacherSettings();
       renderCurrentSlide();
       showToast(`クラスコードを「${code}」に切り替えました`);
     }
 
-    function adjustManualCount(k, delta) {
-      state.manualCounts[k] = (state.manualCounts[k] || 0) + delta;
+    async function updateTeacherLoginCode(val) {
+      const code = (val || '').trim();
+      if (!code) {
+        showToast('⚠️ ログインコードは1文字以上入力してください');
+        renderCurrentSlide();
+        return;
+      }
+      state.loginCode = code;
+      await pushTeacherSettings();
+      showToast(`🔐 生徒用ログインコードを「${code}」に設定しました！`);
+    }
+
+    async function pushTeacherSettings(extra = {}) {
+      const payload = {
+        loginCode: state.loginCode,
+        roomCode: state.roomCode,
+        updatedAt: Date.now(),
+        ...extra
+      };
+      if (localChannel) {
+        try { localChannel.postMessage({ type: 'SETTINGS_UPDATE', data: payload }); } catch (e) {}
+      }
+      if (!db || !currentUser || !fsDocPres || !fsSetDocPres) return;
+      try {
+        const ref = fsDocPres(db, 'artifacts', appId, 'public', 'data', 'meeting_settings', 'room_config');
+        await fsSetDocPres(ref, payload, { merge: true });
+      } catch (e) {}
+    }
+
+    function openResetAllModal() {
+      const el = document.getElementById('reset-modal-room-code');
+      if (el) el.textContent = state.roomCode;
+      document.getElementById('reset-all-modal').classList.remove('hidden');
+    }
+
+    function closeResetAllModal() {
+      document.getElementById('reset-all-modal').classList.add('hidden');
+    }
+
+    function adjustManualCount(optKey, delta) {
+      if (!OPTIONS[optKey]) return;
+      playSfx('click');
+      state.manualCounts[optKey] = Math.max(0, (state.manualCounts[optKey] || 0) + delta);
       renderCurrentSlide();
     }
 
-    function updatePlaceMemo(k, val) {
-      state.placeMemos[k] = val;
+    function updatePlaceMemo(optKey, val) {
+      if (!OPTIONS[optKey]) return;
+      state.placeMemos[optKey] = val;
     }
 
-    /* テスト用サンプル投稿＆消去（本番データには影響させない） */
     function injectTestSamples() {
       playSfx('chime');
-      clearTestSamples(true);
-      const code = state.roomCode;
-      const sampleDistribution = { A: 3, B: 4, C: 7, D: 4 };
-      let seq = 1;
-      ['A', 'B', 'C', 'D'].forEach(k => {
-        for (let i = 0; i < sampleDistribution[k]; i++) {
-          state.liveMembers.push({
-            id: `sample_m_${seq++}`,
-            roomCode: code,
-            studentName: `テスト生徒${seq}`,
-            selectedKey: k,
-            groupNum: i < 4 ? 1 : 2,
-            isTestSample: true
-          });
-        }
-      });
+      clearTestSamples(false);
+
+      const sampleMembers = [
+        { id: 'sample_m_a1', roomCode: state.roomCode, studentName: 'サンプル太郎', selectedKey: 'A', groupNum: 1, groupId: 'A-1', personalReason: '危険な現場からすぐ離れるべきだと思ったから。', isTestSample: true, updatedAt: Date.now() },
+        { id: 'sample_m_b1', roomCode: state.roomCode, studentName: 'サンプル花子', selectedKey: 'B', groupNum: 1, groupId: 'B-1', personalReason: 'ルールで禁止して子どもを早く守りたいから。', isTestSample: true, updatedAt: Date.now() },
+        { id: 'sample_m_c1', roomCode: state.roomCode, studentName: 'サンプル健太', selectedKey: 'C', groupNum: 1, groupId: 'C-1', personalReason: 'フェアトレードのように適正価格で還元したいから。', isTestSample: true, updatedAt: Date.now() },
+        { id: 'sample_m_d1', roomCode: state.roomCode, studentName: 'サンプル美咲', selectedKey: 'D', groupNum: 1, groupId: 'D-1', personalReason: '買いやすい価格のまま支援を続けたいから。', isTestSample: true, updatedAt: Date.now() }
+      ];
 
       const sampleGroups = [
         {
-          id: `sample_g_A_1`, roomCode: code, optionKey: 'A', groupNum: 1,
-          groupName: '案A・1班（テスト）',
-          reason1: '危険な現場や子ども労働に関わっている鉱物を使い続けるのは良くないので、まずはきっぱり使用をやめるべきだから。',
-          reason2: '会社としての厳しい姿勢を見せることで、問題を世界中に知らせられると思ったから。',
-          submitted: true, lastEditor: 'サンプル班長', isTestSample: true
+          id: `sample_g_${state.roomCode}_A_1`,
+          roomCode: state.roomCode,
+          optionKey: 'A',
+          groupNum: 1,
+          groupId: 'A-1',
+          groupName: '案A・1班（サンプル）',
+          reason1: '危険な採掘現場と関わり続けない姿勢を明確にすべきだと考えたから。',
+          reason2: 'まずは企業の基準を厳しくして責任をはっきりさせるべきだと思ったから。',
+          submitted: true,
+          lastEditor: 'サンプル班',
+          isTestSample: true,
+          updatedAt: Date.now()
         },
         {
-          id: `sample_g_B_1`, roomCode: code, optionKey: 'B', groupNum: 1,
-          groupName: '案B・1班（テスト）',
-          reason1: '子どもが命の危険がある鉱山で働くこと自体を、一番早く確実に止められるのは法律による禁止だと思ったから。',
-          reason2: '子どもたちは本来、安全な場所で学校に通う権利があるから。',
-          submitted: true, lastEditor: 'サンプル班長', isTestSample: true
+          id: `sample_g_${state.roomCode}_B_1`,
+          roomCode: state.roomCode,
+          optionKey: 'B',
+          groupNum: 1,
+          groupId: 'B-1',
+          groupName: '案B・1班（サンプル）',
+          reason1: '子どもが危険な鉱山で働くことを法律で直ちに止めるべきだから。',
+          reason2: '子どもたちが安心して学べる環境を最優先に守りたいから。',
+          submitted: true,
+          lastEditor: 'サンプル班',
+          isTestSample: true,
+          updatedAt: Date.now()
         },
         {
-          id: `sample_g_C_1`, roomCode: code, optionKey: 'C', groupNum: 1,
-          groupName: '案C・1班（テスト）',
-          reason1: '前回学んだフェアトレードのように、適正な価格を払うことで現地の安全と適正な賃金を両立できると思ったから。',
-          reason2: '学校づくりにもお金を使えば、子どもたちが将来別の仕事を選べるようになるから。',
-          submitted: true, lastEditor: 'サンプル班長', isTestSample: true
+          id: `sample_g_${state.roomCode}_C_1`,
+          roomCode: state.roomCode,
+          optionKey: 'C',
+          groupNum: 1,
+          groupId: 'C-1',
+          groupName: '案C・1班（サンプル）',
+          reason1: '前回学んだフェアトレードの考え方のように、適正な対価を現地へ還元したいから。',
+          reason2: '安全や学校づくりにつながる仕組みを大切にしたかったから。',
+          submitted: true,
+          lastEditor: 'サンプル班',
+          isTestSample: true,
+          updatedAt: Date.now()
         },
         {
-          id: `sample_g_C_2`, roomCode: code, optionKey: 'C', groupNum: 2,
-          groupName: '案C・2班（テスト）',
-          reason1: '撤退するよりも、コンゴの人たちと正しい取引を続けた方が現地のためになると思ったから。',
-          reason2: '買う側の私たちも、少し負担を分かち合う責任があると考えたから。',
-          submitted: true, lastEditor: 'サンプル班長', isTestSample: true
-        },
-        {
-          id: `sample_g_D_1`, roomCode: code, optionKey: 'D', groupNum: 1,
-          groupName: '案D・1班（テスト）',
-          reason1: '端末の値段が1万5,000円も上がると家計が大変なので、買いやすい値段を守りながら会社が寄付で助けるのが現実的だから。',
-          reason2: '食料やお金を直接届ければ、今すぐ困っている家族を助けられるから。',
-          submitted: true, lastEditor: 'サンプル班長', isTestSample: true
+          id: `sample_g_${state.roomCode}_D_1`,
+          roomCode: state.roomCode,
+          optionKey: 'D',
+          groupNum: 1,
+          groupId: 'D-1',
+          groupName: '案D・1班（サンプル）',
+          reason1: 'みんなが買いやすい価格を守りながら、継続的に支援を届けられると思ったから。',
+          reason2: '日常の使いやすさと支援の両立を目指したいと考えたから。',
+          submitted: true,
+          lastEditor: 'サンプル班',
+          isTestSample: true,
+          updatedAt: Date.now()
         }
       ];
 
-      state.liveGroups.push(...sampleGroups);
+      state.liveMembers = [...state.liveMembers, ...sampleMembers];
+      state.liveGroups = [...state.liveGroups, ...sampleGroups];
       renderCurrentSlide();
-      showToast('🧪 テスト用サンプル（5班・計18人分）を投入しました！カードをクリックして拡大表示を試せます');
+      showToast('🧪 テスト用サンプル（案A〜D）を投稿しました！');
     }
 
-    function clearTestSamples(silent = false) {
+    function clearTestSamples(notify = true) {
       state.liveMembers = state.liveMembers.filter(m => !m.isTestSample);
       state.liveGroups = state.liveGroups.filter(g => !g.isTestSample);
-      if (!silent) {
+      if (notify) {
+        playSfx('click');
         renderCurrentSlide();
-        showToast('🧹 テスト用サンプルデータのみ消去しました');
+        showToast('🧹 テスト用サンプルを消去しました');
+      }
+    }
+
+    async function executeResetAllClassOpinions() {
+      const btn = document.getElementById('btn-exec-reset-all');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'リセット中…';
+      }
+
+      const targetRoom = state.roomCode;
+      const resetTs = Date.now();
+
+      try {
+        if (db && currentUser && fsDocPres && fsDeleteDocPres) {
+          const targetMembers = state.liveMembers.filter(m => !m.isTestSample && m.roomCode === targetRoom);
+          const targetGroups = state.liveGroups.filter(g => !g.isTestSample && g.roomCode === targetRoom);
+          const deleteTasks = [
+            ...targetMembers.map(m => fsDeleteDocPres(fsDocPres(db, 'artifacts', appId, 'public', 'data', 'meeting_members', m.id)).catch(() => {})),
+            ...targetGroups.map(g => fsDeleteDocPres(fsDocPres(db, 'artifacts', appId, 'public', 'data', 'meeting_groups', g.id)).catch(() => {}))
+          ];
+          await Promise.all(deleteTasks);
+          await pushTeacherSettings({ resetTimestamp: resetTs });
+        }
+
+        state.liveMembers = state.liveMembers.filter(m => m.roomCode !== targetRoom && !m.isTestSample);
+        state.liveGroups = state.liveGroups.filter(g => g.roomCode !== targetRoom && !g.isTestSample);
+        state.manualCounts = { A: 0, B: 0, C: 0, D: 0 };
+
+        if (localChannel) {
+          try {
+            localChannel.postMessage({ type: 'RESET_ALL', roomCode: targetRoom, resetTimestamp: resetTs });
+          } catch (e) {}
+        }
+
+        closeResetAllModal();
+        renderCurrentSlide();
+        showToast(`🗑️ クラス「${targetRoom}」の意見をすべてリセットしました！`);
+      } catch (e) {
+        showToast('⚠️ 一部のリセットに失敗しました。もう一度お試しください');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '🗑️ 全員の意見をリセット';
+        }
+      }
+    }
+
+    /* ==========================================================================
+       8.5 PowerPoint (.pptx) 書き出し機能（Googleスライド変換にも対応）
+       ========================================================================== */
+    async function exportToPowerPoint() {
+      if (typeof window.PptxGenJS === 'undefined') {
+        showToast('⚠️ PowerPoint書き出しライブラリを読み込めませんでした（ネット接続を確認してください）');
+        return;
+      }
+      try {
+        showToast('📥 PowerPointファイルを作成しています…');
+        const pptx = new window.PptxGenJS();
+        pptx.layout = 'LAYOUT_16x9';
+        pptx.author = '社会科授業プロジェクト';
+        pptx.title = '裏切りの次世代タブレット＆スマホ開発会議';
+
+        const DARK_BG = '0F172A';
+        const LIGHT_BG = 'F0F9FF';
+        const WHITE = 'FFFFFF';
+        const SLATE_900 = '0F172A';
+        const SLATE_300 = 'CBD5E1';
+        const SKY = '38BDF8';
+        const ROSE = 'F43F5E';
+        const AMBER = 'FBBF24';
+        const EMERALD = '34D399';
+        const FONT = 'Meiryo';
+
+        let s = pptx.addSlide();
+        s.background = { color: LIGHT_BG };
+        s.addText('NEXT-GEN TECH PROJECT 2026', { x: 0.7, y: 0.6, w: 8.6, h: 0.4, fontSize: 13, bold: true, color: '0284C7', fontFace: FONT });
+        s.addText('君たちの手で、\n次世代モデルを企画せよ！', { x: 0.7, y: 1.2, w: 8.6, h: 1.8, fontSize: 38, bold: true, color: SLATE_900, fontFace: FONT });
+        s.addText('スマホ・PC・タブレット・ゲーム機器の「明日発売する最強の新モデル」を、クラス全員の多数決で決めよう！', { x: 0.7, y: 3.2, w: 8.6, h: 1.1, fontSize: 18, color: '334155', fontFace: FONT });
+
+        s = pptx.addSlide();
+        s.background = { color: LIGHT_BG };
+        s.addText('次世代モデル 3連続スピード2択企画会議！', { x: 0.6, y: 0.4, w: 8.8, h: 0.6, fontSize: 24, bold: true, color: SLATE_900, fontFace: FONT });
+        const qList = [
+          'Q1. 性能： ⚡ 薄型・高速処理  ／  🔋 超長持ちバッテリー',
+          'Q2. 値段： 💰 お手頃価格  ／  👑 高くても最新ハイスペック',
+          'Q3. 発売ペース： ✨ 毎年最新モデル  ／  🛠️ 数年ごとにじっくり改良'
+        ];
+        qList.forEach((qt, idx) => {
+          s.addShape(pptx.ShapeType.roundRect, { x: 0.6, y: 1.3 + idx * 1.15, w: 8.8, h: 0.9, fill: { color: WHITE }, line: { color: '94A3B8', pt: 1.5 } });
+          s.addText(qt, { x: 0.85, y: 1.45 + idx * 1.15, w: 8.3, h: 0.6, fontSize: 18, bold: true, color: SLATE_900, fontFace: FONT });
+        });
+        s.addText('▶ 決定！ 明日、全国発売する！！（次のスライドで緊急速報へ）', { x: 0.6, y: 4.85, w: 8.8, h: 0.5, fontSize: 16, bold: true, color: '059669', align: 'center', fontFace: FONT });
+
+        s = pptx.addSlide();
+        s.background = { color: '4C0519' };
+        s.addText('🚨 BREAKING NEWS • 発売前夜の大炎上', { x: 0.6, y: 0.5, w: 8.8, h: 0.5, fontSize: 16, bold: true, color: AMBER, fontFace: FONT });
+        s.addText('君たちが選んだ次世代モデルが、\n世界中で大炎上した。', { x: 0.6, y: 1.2, w: 8.8, h: 1.6, fontSize: 34, bold: true, color: WHITE, fontFace: FONT });
+        s.addText('充電池に欠かせないレアメタル「コバルト」。\n世界のどこで一番多く掘られていると思う？', { x: 0.6, y: 3.2, w: 8.8, h: 1.4, fontSize: 22, bold: true, color: 'FECDD3', fontFace: FONT });
+
+        s = pptx.addSlide();
+        s.background = { color: DARK_BG };
+        s.addText('LEAK 01：世界のコバルトの約73%は、アフリカ・コンゴ産！', { x: 0.5, y: 0.4, w: 9.0, h: 0.6, fontSize: 22, bold: true, color: WHITE, fontFace: FONT });
+        s.addText(
+          '・コバルト（電池）：コンゴ民主共和国 約73%\n・プラチナ（排ガス浄化等）：南アフリカ 約71%\n・タンタル（電子部品）：コンゴ・ルワンダ等 約52%\n・クロム：南アフリカ 約45% ／ マンガン：南アフリカ等 約38%\n（出典：USGS Mineral Commodity Summaries 2026 等）',
+          { x: 0.5, y: 1.2, w: 5.3, h: 3.6, fontSize: 14, color: SLATE_300, fontFace: FONT, lineSpacing: 26 }
+        );
+        s.addShape(pptx.ShapeType.roundRect, { x: 6.0, y: 1.2, w: 3.5, h: 3.6, fill: { color: '4C0519' }, line: { color: ROSE, pt: 1.5 } });
+        s.addText('現場の実態\n\n安全装備のない「小規模手掘り鉱山」で、子どもを含む労働者が働いている実態が報告されている。\n（出典：ユニセフ等）', { x: 6.2, y: 1.4, w: 3.1, h: 3.2, fontSize: 14, bold: true, color: WHITE, fontFace: FONT, lineSpacing: 22 });
+
+        s = pptx.addSlide();
+        s.background = { color: DARK_BG };
+        s.addText('LEAK 02：宝の山なのに、なぜ貧しい？', { x: 0.5, y: 0.4, w: 9.0, h: 0.6, fontSize: 24, bold: true, color: AMBER, fontFace: FONT });
+        s.addText('1人当たり名目GDP（IMF 2025・1ドル＝150円換算）\n🇯🇵 日本：約542万円  vs  🇨🇩 コンゴ民主共和国：約13万円（約40倍以上の格差！）', { x: 0.5, y: 1.2, w: 9.0, h: 1.1, fontSize: 17, bold: true, color: WHITE, fontFace: FONT, lineSpacing: 26 });
+        s.addShape(pptx.ShapeType.roundRect, { x: 0.5, y: 2.6, w: 9.0, h: 2.3, fill: { color: '064E3B' }, line: { color: EMERALD, pt: 2 } });
+        s.addText('【モノカルチャー経済】\n前回学んだカカオ（プランテーション農業）と同じく、特定の農産物や鉱産資源の輸出に頼る経済のしくみ。加工のもうけが外国へ流れ、価格変動にも弱い！', { x: 0.8, y: 2.85, w: 8.4, h: 1.8, fontSize: 18, bold: true, color: WHITE, fontFace: FONT, lineSpacing: 26 });
+
+        s = pptx.addSlide();
+        s.background = { color: DARK_BG };
+        s.addText('ACT 2：開発チーム緊急対策会議！ 君ならどの案を選ぶ？', { x: 0.5, y: 0.35, w: 9.0, h: 0.6, fontSize: 22, bold: true, color: WHITE, fontFace: FONT });
+        const optCoords = [
+          { k: 'A', x: 0.5, y: 1.1, col: 'DC2626' },
+          { k: 'B', x: 5.1, y: 1.1, col: 'D97706' },
+          { k: 'C', x: 0.5, y: 3.15, col: '0D9488' },
+          { k: 'D', x: 5.1, y: 3.15, col: '0284C7' }
+        ];
+        optCoords.forEach(item => {
+          const o = OPTIONS[item.k];
+          s.addShape(pptx.ShapeType.roundRect, { x: item.x, y: item.y, w: 4.4, h: 1.8, fill: { color: '1E293B' }, line: { color: item.col, pt: 2 } });
+          s.addText(`${o.title}\n${o.short}`, { x: item.x + 0.2, y: item.y + 0.18, w: 4.0, h: 1.45, fontSize: 15, bold: true, color: WHITE, fontFace: FONT, lineSpacing: 22 });
+        });
+
+        s = pptx.addSlide();
+        s.background = { color: DARK_BG };
+        s.addText('緊急対策会議 ── 個人決定 → 同じ案の仲間で作戦会議', { x: 0.5, y: 0.5, w: 9.0, h: 0.6, fontSize: 22, bold: true, color: SKY, fontFace: FONT });
+        s.addText(`🔐 生徒用ログインコード： ${state.loginCode}\n\n1. 自分の端末で「案A〜D」と「個人の理由」を入力（困ったらAIサポーターと対話）\n2. 仲間探し画面をかかげて同じマーク・文字の仲間と集合！\n3. 班の理由をまとめて提出しよう！\n\n※ リアルタイム集計・拡大発表ボードを使う場合は、教員用WebスライドのSLIDE 7を表示してください。`, { x: 0.6, y: 1.4, w: 8.8, h: 3.6, fontSize: 17, bold: true, color: WHITE, fontFace: FONT, lineSpacing: 28 });
+
+        s = pptx.addSlide();
+        s.background = { color: '1E1B4B' };
+        s.addText('TWIST 02：1か月後に届いた「4通の本音レター」', { x: 0.5, y: 0.35, w: 9.0, h: 0.6, fontSize: 22, bold: true, color: AMBER, fontFace: FONT });
+        const letterRows = ['A', 'B', 'D', 'C'];
+        letterRows.forEach((k, idx) => {
+          const o = OPTIONS[k];
+          const lt = LETTERS[k];
+          s.addShape(pptx.ShapeType.roundRect, { x: 0.5, y: 1.05 + idx * 1.08, w: 9.0, h: 0.96, fill: { color: '0F172A' }, line: { color: ROSE, pt: 1.2 } });
+          s.addText(`${o.title}：${lt.headline}\n→ ${lt.reality}`, { x: 0.7, y: 1.12 + idx * 1.08, w: 8.6, h: 0.82, fontSize: 12.5, bold: true, color: WHITE, fontFace: FONT, lineSpacing: 17 });
+        });
+
+        s = pptx.addSlide();
+        s.background = { color: DARK_BG };
+        s.addText('ACT 3：視点の転換', { x: 0.6, y: 0.6, w: 8.8, h: 0.4, fontSize: 14, bold: true, color: AMBER, fontFace: FONT });
+        s.addText('一番「安くて・最新で・長持ち」を\n求めていたのは、誰だっただろう？', { x: 0.6, y: 1.3, w: 8.8, h: 1.6, fontSize: 32, bold: true, color: WHITE, fontFace: FONT });
+        s.addText('アフリカの課題は「遠い国のかわいそうな話」ではなく、\n私たちが毎日使うスマホ・PC・タブレット・ゲーム機器と1本の線でつながっている。', { x: 0.6, y: 3.3, w: 8.8, h: 1.2, fontSize: 18, color: SLATE_300, fontFace: FONT, lineSpacing: 26 });
+
+        s = pptx.addSlide();
+        s.background = { color: DARK_BG };
+        s.addText('TWIST 03：未来を変える2つのカギ', { x: 0.5, y: 0.35, w: 9.0, h: 0.6, fontSize: 24, bold: true, color: EMERALD, fontFace: FONT });
+        s.addShape(pptx.ShapeType.roundRect, { x: 0.5, y: 1.1, w: 4.35, h: 3.9, fill: { color: '1E293B' }, line: { color: SKY, pt: 1.5 } });
+        s.addText('🌍 アフリカ側の挑戦\n【産業の多様化】\n\n原料のまま安く輸出する経済から抜け出し、国内での加工工場・新産業・インフラ・教育を育てる挑戦が続いている。', { x: 0.7, y: 1.3, w: 3.95, h: 3.5, fontSize: 15, bold: true, color: WHITE, fontFace: FONT, lineSpacing: 23 });
+        s.addShape(pptx.ShapeType.roundRect, { x: 5.15, y: 1.1, w: 4.35, h: 3.9, fill: { color: 'FFFBEB' }, line: { color: AMBER, pt: 2 } });
+        s.addText('🇯🇵 日本側の希望（読売新聞 2026.9.1）\n【都市鉱山】\n\n不用なPC・スマホ等を資源として回収・リサイクル。\n実績：東京2020大会では携帯電話約621万台等から約5,000個のメダルすべてを製造！（環境省・NIMS）', { x: 5.35, y: 1.3, w: 3.95, h: 3.5, fontSize: 14, bold: true, color: SLATE_900, fontFace: FONT, lineSpacing: 22 });
+
+        s = pptx.addSlide();
+        s.background = { color: DARK_BG };
+        s.addText('FINAL QUESTION • 正解のない問い', { x: 0.6, y: 0.5, w: 8.8, h: 0.4, fontSize: 14, bold: true, color: EMERALD, fontFace: FONT });
+        s.addText('正解のないこの課題に対して、\nスマホ・PC・タブレット・ゲーム機器を使う\n私たち一人ひとりは、これからどう向き合う？', { x: 0.6, y: 1.2, w: 8.8, h: 2.0, fontSize: 28, bold: true, color: WHITE, fontFace: FONT, lineSpacing: 38 });
+        s.addText('キーワード：モノカルチャー経済 ／ レアメタル（コバルト） ／ フェアトレード ／ 産業の多様化 ／ 都市鉱山', { x: 0.6, y: 3.8, w: 8.8, h: 0.8, fontSize: 15, bold: true, color: AMBER, fontFace: FONT });
+
+        await pptx.writeFile({ fileName: 'africa_tablet_lesson.pptx' });
+        showToast('✅ PowerPointファイル（africa_tablet_lesson.pptx）を保存しました！');
+      } catch (err) {
+        showToast('⚠️ PowerPointの作成に失敗しました');
       }
     }
 
@@ -2024,10 +2396,14 @@
        ========================================================================== */
     Object.assign(window, {
       goSlide, prevSlide, nextSlide, toggleSfx, toggleTeacherGuide,
+      exportToPowerPoint,
       openSyncConfigModal, closeSyncConfigModal, saveSyncConfigFromModal, clearSavedSyncConfig,
       pickVote, triggerDarkLeak, finishDarkLeakNow, revealMono,
       setCustomTimerFromInputs, nudgeTimer, toggleSlide7Timer, resetSlide7Timer,
-      toggleRefTimer, resetRefTimer, changeRoomCode, adjustManualCount, updatePlaceMemo,
+      setCustomRefTimerFromInputs, nudgeRefTimer, toggleRefTimer, resetRefTimer,
+      changeRoomCode, updateTeacherLoginCode,
+      openResetAllModal, closeResetAllModal, executeResetAllClassOpinions,
+      adjustManualCount, updatePlaceMemo,
       injectTestSamples, clearTestSamples, openOpinionModal, closeOpinionModal,
       openLetterModal, closeLetterModal, openPhotoModal, handleCustomPhotoUpload, closePhotoModal
     });
@@ -2048,6 +2424,8 @@
           closePhotoModal();
           closeOpinionModal();
           closeLetterModal();
+          closeSyncConfigModal();
+          closeResetAllModal();
         }
       });
     }

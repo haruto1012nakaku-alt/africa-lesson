@@ -49,6 +49,40 @@
 <body class="bg-slate-950 text-white min-h-screen flex flex-col">
 
   <!-- ======================================================================
+       入室ゲート（先生が設定したログインコード入力でそのまま会議室へ）
+       ====================================================================== -->
+  <section id="login-gate-overlay" class="fixed inset-0 z-[80] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-sky-500/70 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-5 text-center">
+      <div class="space-y-2">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-rose-600 to-sky-500 flex items-center justify-center text-3xl shadow-lg">
+          🔐
+        </div>
+        <div class="text-xs font-black font-en tracking-widest text-sky-400">EMERGENCY MEETING ROOM</div>
+        <h2 class="text-xl sm:text-2xl font-black text-white">緊急対策会議室 ログイン</h2>
+        <p class="text-xs sm:text-sm font-bold text-slate-300 leading-relaxed">
+          先生が黒板やスクリーンに表示した<strong class="text-amber-300">ログインコード</strong>を入力して入室してください。
+        </p>
+      </div>
+
+      <div class="space-y-3">
+        <input id="login-code-input" type="text" maxlength="12" autocomplete="off"
+          placeholder="ログインコードを入力"
+          onkeydown="if(event.key==='Enter'){ event.preventDefault(); attemptStudentLogin(); }"
+          class="w-full bg-slate-950 border-2 border-slate-700 focus:border-sky-400 rounded-2xl px-4 py-3.5 text-center font-en text-2xl font-black tracking-widest text-white placeholder-slate-600 outline-none">
+        <p id="login-gate-error" class="hidden text-xs font-black text-rose-400"></p>
+        <button type="button" onclick="attemptStudentLogin()"
+          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-400 to-emerald-400 hover:brightness-105 text-slate-950 text-base font-black shadow-xl transition">
+          🔓 会議室に入室する
+        </button>
+      </div>
+
+      <div class="pt-3 border-t border-slate-800 flex items-center justify-center text-[11px] font-bold text-slate-400">
+        <span id="login-gate-sync-text">📡 接続確認中…</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
        上部スリムヘッダー（カラーバッジ全画面・発表モード時は自動で隠れる）
        ====================================================================== -->
   <header id="app-header" class="bg-slate-900/95 border-b border-slate-800 px-4 py-3 sticky top-0 z-30">
@@ -56,10 +90,10 @@
       <div class="flex items-center gap-2.5">
         <span class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-black font-en">EMERGENCY</span>
         <h1 class="text-sm sm:text-base font-black tracking-tight">緊急対策会議アプリ</h1>
-        <button id="sync-status-badge" type="button" onclick="openStudentSyncModal()" title="接続・AI設定（先生用）"
-          class="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition">
+        <span id="sync-status-badge"
+          class="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-slate-800 border border-slate-700 text-slate-300">
           <span class="w-2 h-2 rounded-full bg-amber-400"></span>接続準備中
-        </button>
+        </span>
       </div>
 
       <!-- 3ステップ切替ナビ -->
@@ -411,51 +445,6 @@
     </div>
   </div>
 
-  <!-- ======================================================================
-       本番用 接続・AI設定モーダル（ヘッダーの接続バッジから開けます）
-       ====================================================================== -->
-  <div id="student-sync-modal" class="hidden fixed inset-0 z-[65] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeStudentSyncModal()">
-    <div class="bg-slate-900 border-2 border-sky-400 rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-4">
-      <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-3">
-        <div>
-          <div class="text-xs font-black font-en text-sky-400">TEACHER SETUP • 接続＆AI設定</div>
-          <h3 class="text-base sm:text-lg font-black text-white mt-0.5">⚙️ リアルタイム同期・AI設定</h3>
-        </div>
-        <button type="button" onclick="closeStudentSyncModal()" class="px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-black text-white">✕</button>
-      </div>
-
-      <p class="text-xs text-slate-400 font-bold leading-relaxed">
-        ※ 本番の教室で配布する場合は、このHTMLファイル内の先頭にある <code class="text-amber-300">MANUAL_FIREBASE_CONFIG</code>（と必要なら <code class="text-amber-300">MANUAL_GEMINI_API_KEY</code>）に値を書き込んで配ると、生徒の端末操作ゼロで接続できます。
-      </p>
-
-      <div class="space-y-1.5">
-        <label for="st-sync-firebase-in" class="block text-xs font-black text-sky-300">Firebase設定（先生のスライドと同じものを貼付）</label>
-        <textarea id="st-sync-firebase-in" rows="5"
-          placeholder='{ "apiKey": "AIza...", "projectId": "xxx", ... }'
-          class="w-full bg-slate-950 border-2 border-slate-700 focus:border-sky-400 rounded-xl p-3 text-xs font-mono text-sky-100 outline-none"></textarea>
-      </div>
-
-      <div class="space-y-1.5">
-        <label for="st-sync-gemini-in" class="block text-xs font-black text-emerald-300">Gemini APIキー（任意・未入力でも内蔵AIサポーターが動作）</label>
-        <input id="st-sync-gemini-in" type="password"
-          placeholder="AIza..."
-          class="w-full bg-slate-950 border-2 border-slate-700 focus:border-emerald-400 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none">
-      </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
-        <button type="button" onclick="clearStudentSyncConfig()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-900 text-xs font-black text-rose-200">
-          🗑️ 設定消去
-        </button>
-        <div class="flex gap-2">
-          <button type="button" onclick="closeStudentSyncModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-black text-white">キャンセル</button>
-          <button type="button" onclick="saveStudentSyncConfig()" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-black">
-            💾 保存して接続
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- トースト通知（alert()不使用） -->
   <div id="toast" class="hidden fixed bottom-5 right-5 z-[70] bg-slate-900 border-2 border-sky-400 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black shadow-2xl"></div>
 
@@ -481,6 +470,7 @@
     //   appId: "1:123456789:web:abcdef"
     // };
     const MANUAL_GEMINI_API_KEY = "AQ.Ab8RN6IXgZMUtOMPyVWp63JPDq7157k1RXy45-W-LvBoHHijLA"; // 任意：Gemini APIキーを入れると自由会話AIが稼働（空欄でも内蔵AIが動作）
+    const DEFAULT_LOGIN_CODE = "2026"; // 教師が変更していない場合の初期ログインコード
     const SYNC_STORAGE_KEY = 'africa_meeting_firebase_config_v1';
     const GEMINI_STORAGE_KEY = 'africa_meeting_gemini_key_v1';
 
@@ -587,6 +577,7 @@
     let fsOnSnapshot = null;
     let unsubMembers = null;
     let unsubGroups = null;
+    let unsubSettings = null;
     let localChannel = null;
     let saveMemberDebounce = null;
     let saveGroupDebounce = null;
@@ -601,6 +592,9 @@
     }
 
     const state = {
+      isAuthenticated: false,
+      serverLoginCode: '',
+      lastResetTimestamp: 0,
       step: 1,
       roomCode: '2026',
       userId: createSafeId(),
@@ -640,18 +634,80 @@
       return `${state.roomCode}_${state.selectedKey}_${state.groupNum}`;
     }
 
-    function updateSyncBadge(mode, text) {
+    function updateSyncBadge(mode) {
       const badge = document.getElementById('sync-status-badge');
       const detail = document.getElementById('sync-status-detail');
+      const gateSync = document.getElementById('login-gate-sync-text');
       if (!badge) return;
       if (mode === 'cloud') {
         badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span>オンライン同期中（${escapeHtml(state.roomCode)}）`;
-        badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-950 hover:bg-emerald-900 border border-emerald-500/60 text-emerald-300 transition';
+        badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-950 border border-emerald-500/60 text-emerald-300';
         if (detail) detail.textContent = `クラスコード「${state.roomCode}」で班員＆先生のスライドとリアルタイム接続中`;
+        if (gateSync) gateSync.textContent = '🟢 オンライン接続済み';
       } else {
         badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400"></span>ローカル連携（${escapeHtml(state.roomCode)}）`;
-        badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-sky-950 hover:bg-sky-900 border border-sky-500/60 text-sky-300 transition';
+        badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-sky-950 border border-sky-500/60 text-sky-300';
         if (detail) detail.textContent = `同一ブラウザ内の別タブ（スライド等）とコード「${state.roomCode}」で連携中`;
+        if (gateSync) gateSync.textContent = '🔵 ローカル連携モード';
+      }
+    }
+
+    function attemptStudentLogin() {
+      const inp = document.getElementById('login-code-input');
+      const errEl = document.getElementById('login-gate-error');
+      const entered = (inp ? inp.value : '').trim();
+      const expected = (state.serverLoginCode || DEFAULT_LOGIN_CODE || '2026').trim();
+
+      if (!entered) {
+        if (errEl) {
+          errEl.textContent = 'ログインコードを入力してください。';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      if (entered.toUpperCase() !== expected.toUpperCase()) {
+        if (errEl) {
+          errEl.textContent = '⚠️ ログインコードが違います。先生が提示したコードを確認してください。';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      state.isAuthenticated = true;
+      state.step = 1;
+      if (errEl) errEl.classList.add('hidden');
+      const gate = document.getElementById('login-gate-overlay');
+      if (gate) gate.classList.add('hidden');
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('🔓 緊急対策会議室に入室しました！');
+    }
+
+    function handleTeacherRemoteReset(resetTs) {
+      if (!resetTs || resetTs <= state.lastResetTimestamp) return;
+      state.lastResetTimestamp = resetTs;
+      state.step = 1;
+      state.selectedKey = null;
+      state.personalReason = '';
+      state.groupName = '';
+      state.reason1 = '';
+      state.reason2 = '';
+      state.submitted = false;
+      state.lastEditor = '';
+      state.aiCoachHistory = [];
+      state.aiCoachDraft = '';
+      state.aiCoachOpen = false;
+      const coachPanel = document.getElementById('ai-coach-panel');
+      if (coachPanel) coachPanel.classList.add('hidden');
+      const draftBox = document.getElementById('ai-coach-draft-box');
+      if (draftBox) draftBox.classList.add('hidden');
+      const toggleBtn = document.getElementById('btn-toggle-ai-coach');
+      if (toggleBtn) toggleBtn.textContent = '🤖 AIサポーターと対話して理由を見つける';
+      closePresentMode();
+      renderAll();
+      if (state.isAuthenticated) {
+        showToast('🔄 先生がクラス全員の意見をリセットしました');
       }
     }
 
@@ -705,61 +761,7 @@
       return "";
     }
 
-    function openStudentSyncModal() {
-      const fbIn = document.getElementById('st-sync-firebase-in');
-      const gmIn = document.getElementById('st-sync-gemini-in');
-      const curFb = resolveFirebaseConfig();
-      if (fbIn) fbIn.value = curFb ? JSON.stringify(curFb, null, 2) : '';
-      if (gmIn) gmIn.value = resolveGeminiApiKey();
-      document.getElementById('student-sync-modal').classList.remove('hidden');
-    }
-
-    function closeStudentSyncModal() {
-      document.getElementById('student-sync-modal').classList.add('hidden');
-    }
-
-    async function saveStudentSyncConfig() {
-      const fbRaw = (document.getElementById('st-sync-firebase-in')?.value || '').trim();
-      const gmRaw = (document.getElementById('st-sync-gemini-in')?.value || '').trim();
-      try {
-        if (gmRaw) localStorage.setItem(GEMINI_STORAGE_KEY, gmRaw);
-        else localStorage.removeItem(GEMINI_STORAGE_KEY);
-      } catch (e) {}
-
-      if (fbRaw) {
-        const parsed = parseLooseFirebaseConfig(fbRaw);
-        if (!parsed || !parsed.apiKey || !parsed.projectId) {
-          showToast('⚠️ 正しいFirebase設定（apiKey・projectId）を貼り付けてください');
-          return;
-        }
-        try { localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify(parsed)); } catch (e) {}
-        closeStudentSyncModal();
-        showToast('🔄 Firebaseへ接続中…');
-        await connectFirebaseStudent(parsed);
-      } else {
-        closeStudentSyncModal();
-        showToast('設定を保存しました');
-      }
-    }
-
-    function clearStudentSyncConfig() {
-      try {
-        localStorage.removeItem(SYNC_STORAGE_KEY);
-        localStorage.removeItem(GEMINI_STORAGE_KEY);
-      } catch (e) {}
-      try { if (unsubMembers) unsubMembers(); } catch (e) {}
-      try { if (unsubGroups) unsubGroups(); } catch (e) {}
-      unsubMembers = null;
-      unsubGroups = null;
-      db = null;
-      currentUser = null;
-      updateSyncBadge('local');
-      closeStudentSyncModal();
-      showToast('保存設定を消去しました');
-    }
-
     async function initRealtimeSync() {
-      // 同一ブラウザ内プレビュー用の補助チャンネル（BroadcastChannel）
       try {
         if ('BroadcastChannel' in window && !localChannel) {
           localChannel = new BroadcastChannel('africa_emergency_meeting_sync_v1');
@@ -770,6 +772,21 @@
               upsertLocalMember(msg.data);
             } else if (msg.type === 'GROUP_UPDATE' && msg.data && msg.data.id) {
               upsertLocalGroup(msg.data);
+            } else if (msg.type === 'SETTINGS_UPDATE' && msg.data) {
+              if (msg.data.loginCode) state.serverLoginCode = String(msg.data.loginCode);
+              if (msg.data.roomCode) {
+                state.roomCode = String(msg.data.roomCode);
+                const rcEl = document.getElementById('input-room-code');
+                if (rcEl) rcEl.value = state.roomCode;
+              }
+            } else if (msg.type === 'RESET_ALL') {
+              if (!msg.roomCode || msg.roomCode === state.roomCode) {
+                state.allMembers = state.allMembers.filter(m => m.roomCode !== state.roomCode);
+                Object.keys(state.allGroupsMap).forEach(k => {
+                  if (state.allGroupsMap[k]?.roomCode === state.roomCode) delete state.allGroupsMap[k];
+                });
+                handleTeacherRemoteReset(msg.resetTimestamp || Date.now());
+              }
             } else if (msg.type === 'REQUEST_SYNC') {
               broadcastLocalSnapshot();
             }
@@ -834,10 +851,37 @@
       if (!db || !currentUser || !fsCollection || !fsOnSnapshot) return;
       try { if (unsubMembers) unsubMembers(); } catch (e) {}
       try { if (unsubGroups) unsubGroups(); } catch (e) {}
+      try { if (unsubSettings) unsubSettings(); } catch (e) {}
       unsubMembers = null;
       unsubGroups = null;
+      unsubSettings = null;
 
-      // RULE 1 & RULE 2: 単純なcollection購読のみ行い、JSメモリでフィルタ・ソート
+      const settingsCol = fsCollection(db, 'artifacts', appId, 'public', 'data', 'meeting_settings');
+      unsubSettings = fsOnSnapshot(
+        settingsCol,
+        (snap) => {
+          snap.forEach((docSnap) => {
+            if (docSnap.id === 'room_config') {
+              const cfg = docSnap.data() || {};
+              if (cfg.loginCode) state.serverLoginCode = String(cfg.loginCode);
+              if (cfg.roomCode && !state.isAuthenticated) {
+                state.roomCode = String(cfg.roomCode);
+                const rcEl = document.getElementById('input-room-code');
+                if (rcEl) rcEl.value = state.roomCode;
+              }
+              if (cfg.resetTimestamp) {
+                if (state.lastResetTimestamp === 0) {
+                  state.lastResetTimestamp = cfg.resetTimestamp;
+                } else if (cfg.resetTimestamp > state.lastResetTimestamp) {
+                  handleTeacherRemoteReset(cfg.resetTimestamp);
+                }
+              }
+            }
+          });
+        },
+        () => {}
+      );
+
       const membersCol = fsCollection(db, 'artifacts', appId, 'public', 'data', 'meeting_members');
       unsubMembers = fsOnSnapshot(
         membersCol,
@@ -849,7 +893,7 @@
           state.allMembers = list;
           if (state.step === 3) renderGroupMembersReasons();
         },
-        (err) => {
+        () => {
           updateSyncBadge('local');
         }
       );
@@ -865,7 +909,7 @@
           state.allGroupsMap = map;
           applyRemoteGroupDocToUI();
         },
-        (err) => {
+        () => {
           updateSyncBadge('local');
         }
       );
@@ -960,7 +1004,6 @@
       else saveGroupDebounce = setTimeout(doWrite, 350);
     }
 
-    /* リモートの班共同編集データをUIに反映（フォーカス中の欄は上書きせず入力の邪魔をしない） */
     function applyRemoteGroupDocToUI() {
       const docId = getCurrentGroupDocId();
       if (!docId) return;
@@ -1060,7 +1103,6 @@
       throw lastErr || new Error('Gemini API call failed');
     }
 
-    /* 絶対にネタバレしない＆中学生にやさしい質問だけに絞るシステム指示（STEP 1 個人伴走用） */
     function buildCoachSystemPrompt(opt) {
       return `あなたは中学校地理の授業で生徒の思考に寄り添う、とても優しい「AIサポーター」です。
 生徒はいま、スマホ・PC・タブレット・ゲーム機のバッテリーに使われるコンゴ民主共和国のコバルト採掘（危険な手掘り鉱山や子ども労働）をめぐる緊急対策会議で、【${opt.title}：${opt.short}】を選び、その理由を自分の言葉で書こうとしています。
@@ -1075,25 +1117,19 @@
 - 授業後半に出てくる「産業の多様化」「都市鉱山」「リサイクル」などの解決策
 
 【絶対に守るべき厳禁事項②：難しすぎる質問・弱点ツッコミの禁止】
-- 会社の経営やビジネスモデル、継続的なお金の出し方・集め方（「どうやってずっと支援を続ける？」「どうやってお金を出す？」など）、法律の細かい運用方法など、中学生にとって難易度が高すぎる質問は絶対にしないでください。
+- 会社の経営やビジネスモデル、継続的なお金の出し方・集め方、法律の細かい運用方法など、中学生にとって難易度が高すぎる質問は絶対にしないでください。
 - 選んだ案の弱点や問題点をツッコんだり、別の案の良さを比較して迷わせたりしないでください。
 
 【あなたの役割・話し方】
 1. 生徒の選択や素朴な気持ちを「なるほど、すてきな考え方だね！」と温かく肯定して受け止める。
 2. 生徒が自分の気持ちや身近な感覚からパッと答えられる、超シンプルな質問を1つだけする。
-   良い質問の例：
-   ・「この案を選んだとき、一番『守りたい！』と思ったのは誰かな？」
-   ・「①今すぐ子どもを助けたい、②買いやすい値段を守りたい、③正しい仕組みにしたい、の中で一番近い気持ちはどれ？」
-   ・「この案がうまくいったら、現地の人や自分たちの毎日がどう良くなりそう？」
-3. 抽象的に聞きすぎず、必要に応じて「たとえば①〜、②〜のどっちに近い？」とやさしい選択肢を添える。
-4. 中学生にわかりやすい親しみやすい日本語で、1回の返答は110字以内（2文程度）にする。`;
+3. 中学生にわかりやすい親しみやすい日本語で、1回の返答は110字以内（2文程度）にする。`;
     }
 
     /* ==========================================================================
        4. STEP 1：AIサポーター伴走対話ロジック
        ========================================================================== */
     function buildNormalizedGeminiContents(history) {
-      // Gemini APIは先頭が role:'user' かつ user/model 交互である必要があるため正規化する
       const normalized = [];
       for (const item of history) {
         if (!item || !item.text) continue;
@@ -1113,7 +1149,6 @@
 
     function parseSafeJson(rawText) {
       if (!rawText || typeof rawText !== 'string') return null;
-      // コードフェンス記号を安全に除去してからJSONを解析する
       const fenceStart = new RegExp('^\\x60{3}(?:json)?\\s*', 'i');
       const fenceEnd = new RegExp('\\s*\\x60{3}$', 'i');
       const cleaned = rawText.replace(fenceStart, '').replace(fenceEnd, '').trim();
@@ -1317,7 +1352,6 @@
     function getMyGroupMembers() {
       const gid = getCurrentGroupId();
       const filtered = state.allMembers.filter(m => m.roomCode === state.roomCode && m.groupId === gid);
-      // 自分がリストにまだ無ければ必ず含める
       if (!filtered.some(m => m.id === state.userId) && state.selectedKey) {
         filtered.unshift(buildMemberPayload());
       }
@@ -1384,7 +1418,6 @@
           throw new Error('empty json');
         }
       } catch (e) {
-        // 通信不可時の安全なフォールバック集約
         const rList = members.map(m => (m.personalReason || '').trim()).filter(Boolean);
         state.reason1 = rList[0] || `${opt.name}を選ぶことで、今目の前で起きている問題にすぐ向き合えるから。`;
         state.reason2 = rList.length > 1 ? rList.slice(1).join('／') : `班員全員で「${opt.short}」が一番納得できると考えたから。`;
@@ -1476,7 +1509,6 @@
       if (state.step === 3) renderStep3();
     }
 
-    /* --- STEP 1 --- */
     function renderStep1() {
       const grid = document.getElementById('options-grid');
       grid.innerHTML = ['A', 'B', 'C', 'D'].map(k => {
@@ -1588,7 +1620,6 @@
       goStep(2);
     }
 
-    /* --- STEP 2 --- */
     function renderStep2() {
       const o = OPTIONS[state.selectedKey];
       if (!o) return;
@@ -1602,7 +1633,6 @@
       document.getElementById('badge-my-reason').textContent = state.personalReason.trim();
     }
 
-    /* --- STEP 3 --- */
     function renderStep3() {
       const o = OPTIONS[state.selectedKey];
       if (!o) return;
@@ -1615,7 +1645,6 @@
       pill.textContent = o.title;
       document.getElementById('mc-short').textContent = o.short;
 
-      // 班番号ボタン（1〜6班）
       document.getElementById('group-num-selector').innerHTML = [1, 2, 3, 4, 5, 6].map(num => {
         const active = state.groupNum === num;
         return `
@@ -1626,7 +1655,6 @@
         `;
       }).join('');
 
-      // 選択中の班のリモートデータがあれば読み込み、無ければデフォルト名を設定
       const existing = state.allGroupsMap[getCurrentGroupDocId()];
       if (existing) {
         state.groupName = existing.groupName || `${o.code}・${state.groupNum}班`;
@@ -1844,9 +1872,9 @@
        8. グローバル関数公開＆確実な初期化
        ========================================================================== */
     Object.assign(window, {
+      attemptStudentLogin,
       goStep, selectOption, savePersonalReason, confirmPersonalChoice,
       handleRoomCodeChange, handleStudentNameChange,
-      openStudentSyncModal, closeStudentSyncModal, saveStudentSyncConfig, clearStudentSyncConfig,
       toggleAiCoachPanel, resetAiCoachChat, sendQuickCoachReply, sendAiCoachMessage,
       generatePersonalReasonDraftFromChat, applyCoachDraftToReason,
       selectGroupNum, quoteMemberReason, handleCollabInput, summarizeGroupWithAI,
